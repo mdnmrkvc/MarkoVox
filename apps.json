@@ -1,0 +1,41 @@
+{
+  "name": "MarkoVox",
+  "identifier": "com.medin.MarkoVox.source",
+  "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+  "website": "https://github.com/mdnmrkvc/MarkoVox",
+  "apps": [
+    {
+      "name": "MarkoVox",
+      "bundleIdentifier": "com.medin.MarkoVox",
+      "developerName": "Medin Markovic",
+      "subtitle": "A keyboard you can talk to",
+      "localizedDescription": "An iPhone keyboard you can talk to. Runs on your own free Groq key.",
+      "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "version": "1.0.0",
+      "versionDate": "2026-12-24",
+      "versionDescription": "First release.",
+      "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+      "size": 1479055,
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "25",
+          "date": "2026-12-24",
+          "localizedDescription": "First release.",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "size": 1479055,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {
+          "NSMicrophoneUsageDescription": "MarkoVox records your voice and sends it to Groq to turn it into text."
+        }
+      }
+    }
+  ],
+  "news": []
+}
