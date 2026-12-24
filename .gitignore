@@ -1,0 +1,8 @@
+tc/
+sdks/
+out/
+/MarkoVox.ipa
+*.mobileprovision
+*.p12
+__pycache__/
+.DS_Store
