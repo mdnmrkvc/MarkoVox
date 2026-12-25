@@ -5,6 +5,8 @@ import UIKit
 struct KeyboardRootView: View {
     /// 235 points makes the whole panel as tall as the Apple keyboard with its suggestion bar.
     static let height: CGFloat = 235
+    private static let keysHeight: CGFloat = 190
+    private static let barMinHeight: CGFloat = 38     // the keys give way before the bar is cut off
 
     @ObservedObject var viewModel: KeyboardViewModel
     let nextKeyboardAction: (UIButton, UIEvent) -> Void
@@ -58,16 +60,36 @@ struct KeyboardRootView: View {
     private static let letterRow3 = ["z", "x", "c", "v", "b", "n", "m"]
 
     var body: some View {
+        // Laid out from the room iOS actually gives, which some apps make shorter or taller.
+        GeometryReader { space in
+            let height = min(space.size.height, Self.height)
+            panel(keysHeight: max(0, min(Self.keysHeight, height - Self.barMinHeight)))
+                .frame(height: height)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+        // Nothing to steer around in a keyboard; safe-area changes would only nudge the keys.
+        .ignoresSafeArea()
+        .onChange(of: viewModel.phase) { newPhase in
+            if newPhase == .starting || newPhase == .recording || newPhase == .transcribing {
+                showStyleMenu = false
+            }
+        }
+    }
+
+    private func panel(keysHeight: CGFloat) -> some View {
         ZStack(alignment: .topTrailing) {
-            VStack(spacing: 4) {
+            VStack(spacing: 0) {
+                // Centred in whatever is left between the top edge and the keys.
                 topToolbar
                     .frame(height: 32)
                     .padding(.horizontal, 10)
+                    .frame(maxHeight: .infinity)
 
                 // Runs to every edge so taps beside the outer keys still count.
                 KeyGrid(viewModel: viewModel, page: viewModel.page, shift: viewModel.shiftState,
                         returnTitle: viewModel.returnTitle, extraKeys: viewModel.extraKeys,
                         showGlobe: viewModel.showNeedsInputSwitchKey, globeAction: nextKeyboardAction)
+                    .frame(height: keysHeight)
                     .allowsHitTesting(!showStyleMenu)
             }
 
@@ -82,7 +104,7 @@ struct KeyboardRootView: View {
                     }
 
                 styleDropdownMenu
-                    .padding(.top, 36)
+                    .padding(.top, 44)
                     .padding(.trailing, 54)
                     .transition(
                         .asymmetric(
@@ -91,14 +113,6 @@ struct KeyboardRootView: View {
                         )
                     )
                     .zIndex(20)
-            }
-        }
-        .frame(height: Self.height)
-        // Nothing to steer around in a keyboard; safe-area changes would only nudge the keys.
-        .ignoresSafeArea()
-        .onChange(of: viewModel.phase) { newPhase in
-            if newPhase == .starting || newPhase == .recording || newPhase == .transcribing {
-                showStyleMenu = false
             }
         }
     }
@@ -187,9 +201,6 @@ struct KeyboardRootView: View {
                     }
                 } label: {
                     HStack(spacing: 6) {
-                        Circle()
-                            .fill(statusDotColor)
-                            .frame(width: 7, height: 7)
                         Text(viewModel.mode.title)
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(primaryInk)
@@ -381,15 +392,6 @@ struct KeyboardRootView: View {
         .frame(maxWidth: .infinity)
         .background(GlassBackground())
         .overlay(Capsule().stroke(primaryInk.opacity(0.45), lineWidth: 1))
-    }
-
-    private var statusDotColor: Color {
-        if !viewModel.hasFullAccess { return secondaryInk.opacity(0.25) }
-        switch viewModel.serverStatus {
-        case .connected: return primaryInk
-        case .unreachable: return secondaryInk.opacity(0.25)
-        case .unknown: return secondaryInk.opacity(0.5)
-        }
     }
 
     private var styleDropdownMenu: some View {

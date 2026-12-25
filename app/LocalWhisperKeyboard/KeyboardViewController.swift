@@ -28,9 +28,7 @@ final class KeyboardViewController: UIInputViewController {
         NSLayoutConstraint.activate([
             host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            // iOS can briefly hand over a taller or shorter box than asked for. The keys keep their
-            // own size and stay on the bottom edge instead of stretching or floating with it.
-            host.view.heightAnchor.constraint(equalToConstant: KeyboardRootView.height),
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         host.didMove(toParent: self)

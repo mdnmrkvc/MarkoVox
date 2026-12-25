@@ -62,3 +62,27 @@ struct CursorPad {
         return go(to: min(rows[next].lowerBound + column, rows[next].upperBound - 1))
     }
 }
+
+/// Turns finger travel on the trackpad into cursor steps: exact when slow, farther when fast,
+/// and steady on its line unless the finger clearly means to change it.
+struct CursorDrag {
+    private var x: CGFloat = 0, y: CGFloat = 0          // travel not yet turned into a step
+    private var vx: CGFloat = 0, vy: CGFloat = 0        // smoothed speed, points a second
+
+    mutating func move(dx: CGFloat, dy: CGFloat, dt: Double) -> (characters: Int, lines: Int) {
+        let t = CGFloat(min(0.1, max(1.0 / 240, dt)))
+        let blend = min(1, t / 0.05)
+        vx += (abs(dx) / t - vx) * blend
+        vy += (abs(dy) / t - vy) * blend
+        let gain = 1 + 1.6 * min(1, max(0, hypot(vx, vy) - 150) / 750)
+        x += dx * gain
+        y += dy * min(gain, 1.5)
+        // A sideways slide wobbles up and down, and the other way round: let the wobble drain away.
+        if vx > 2 * vy { y *= 0.6 }
+        if vy > 2 * vx { x *= 0.6 }
+        let characters = Int(x / 8.5), lines = Int(y / 24)
+        x -= CGFloat(characters) * 8.5
+        y -= CGFloat(lines) * 24
+        return (characters, lines)
+    }
+}

@@ -94,8 +94,8 @@ final class KeyBalloon: UIView {
 
     static func fill(dark: Bool) -> UIColor { dark ? UIColor(white: 0.38, alpha: 1) : .white }
 
-    /// How far above a key things can pop up: the grid starts 36 points below the keyboard's top edge.
-    static func rise(over key: CGRect) -> CGFloat { min(54, key.minY + 35) }
+    /// How far above a key things can pop up: the grid starts about 45 points below the keyboard's top edge.
+    static func rise(over key: CGRect) -> CGFloat { min(54, key.minY + 41) }
 
     func show(_ text: String?, over key: CGRect, in width: CGFloat, dark: Bool) {
         let rise = Self.rise(over: key)
@@ -222,8 +222,9 @@ final class KeyGridView: UIView {
         var path: [CGPoint]
         var swiping = false
         var committed = false
-        var cursorX: CGFloat? = nil
-        var cursorY: CGFloat = 0
+        var cursor: CGPoint? = nil          // last finger position while space is a trackpad
+        var cursorTime: TimeInterval = 0
+        var drag = CursorDrag()
     }
     private var touches: [ObjectIdentifier: Touch] = [:]
     private var deleteTimer: Timer?
@@ -352,7 +353,7 @@ final class KeyGridView: UIView {
 
     // MARK: Layout
 
-    private let inset = UIEdgeInsets(top: 9, left: 4, bottom: 1, right: 4)
+    private let inset = UIEdgeInsets(top: 0, left: 4, bottom: 1, right: 4)
     private var letterWidth: CGFloat { (bounds.width - inset.left - inset.right - 9 * 5) / 10 }
 
     override func layoutSubviews() {
@@ -536,15 +537,10 @@ final class KeyGridView: UIView {
                 startDeleteRepeat()
                 sync()
             case .space:
-                schedule(id, after: 0.4) { [weak self] in
+                let began = touch.timestamp
+                schedule(id, after: 0.3) { [weak self] in
                     guard let self else { return }
-                    let at = self.touches[id]?.path.last ?? p
-                    self.touches[id]?.cursorX = at.x
-                    self.touches[id]?.cursorY = at.y
-                    self.viewModel?.beginCursor(charactersPerLine: Int(self.bounds.width / 10.5))
-                    self.touches[id]?.committed = true
-                    self.showLabels(false)
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    self.startCursor(id, at: self.touches[id]?.path.last ?? p, time: began + 0.3)
                 }
             case .char(let c):
                 guard let more = Self.alternates[c] else { break }
@@ -572,20 +568,18 @@ final class KeyGridView: UIView {
             touches[id]?.path += samples.map { $0.location(in: self) }
             let p = touch.location(in: self)
 
-            if let from = t.cursorX {
-                // Hold space, then slide to move the cursor: sideways by letter, up and down by line.
-                let lines = Int((p.y - t.cursorY) / 22)
-                if lines != 0 {
-                    for _ in 0..<abs(lines) { viewModel?.moveCursorLine(down: lines > 0) }
-                    touches[id]?.cursorY = t.cursorY + CGFloat(lines) * 22
-                    touches[id]?.cursorX = p.x
-                    continue
-                }
-                let steps = Int((p.x - from) / 9)
-                if steps != 0 {
-                    viewModel?.moveCursor(steps)
-                    touches[id]?.cursorX = from + CGFloat(steps) * 9
-                }
+            if let last = t.cursor {
+                var drag = t.drag
+                let move = drag.move(dx: p.x - last.x, dy: p.y - last.y, dt: touch.timestamp - t.cursorTime)
+                touches[id]?.drag = drag
+                touches[id]?.cursor = p
+                touches[id]?.cursorTime = touch.timestamp
+                for _ in 0..<abs(move.lines) { viewModel?.moveCursorLine(down: move.lines > 0) }
+                if move.characters != 0 { viewModel?.moveCursor(move.characters) }
+            } else if t.key.kind == .space, !t.committed, abs(p.x - t.start.x) > letterWidth * 1.2 {
+                // Sliding along the space bar starts the trackpad without waiting.
+                t.hold?.cancel()
+                startCursor(id, at: p, time: touch.timestamp)
             } else if let menu = t.alternates {
                 if menu.select(at: p.x) { HapticFeedback.keyTap() }
             } else if t.slidesFrom != nil {
@@ -655,7 +649,7 @@ final class KeyGridView: UIView {
             }
             release(id, linger: true)
             t.alternates?.removeFromSuperview()
-            if t.cursorX != nil {
+            if t.cursor != nil {
                 showLabels(true)
                 viewModel?.endCursor()
             }
@@ -668,6 +662,15 @@ final class KeyGridView: UIView {
             touches[id] = nil
             sync()
         }
+    }
+
+    private func startCursor(_ id: ObjectIdentifier, at p: CGPoint, time: TimeInterval) {
+        touches[id]?.cursor = p
+        touches[id]?.cursorTime = time
+        touches[id]?.committed = true
+        viewModel?.beginCursor(charactersPerLine: Int(bounds.width / 10.5))
+        showLabels(false)
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
     /// Keys go blank while the space bar is a trackpad.
