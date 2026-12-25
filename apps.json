@@ -11,18 +11,27 @@
       "subtitle": "A keyboard you can talk to",
       "localizedDescription": "An iPhone keyboard you can talk to. Runs on your own free Groq key.",
       "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "versionDate": "2026-12-25",
-      "versionDescription": "Better tap typing and auto-correct, fixes for missed spaces, remembers words you keep, and steadier keys when iOS resizes the keyboard.",
+      "versionDescription": "Toolbar centred above the keys and no longer cut off when an app gives less room, a smoother space-bar cursor, and the style button without its dot, and a new comet swipe trail.",
       "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-      "size": 1463099,
+      "size": 1470839,
       "versions": [
+        {
+          "version": "1.0.2",
+          "buildVersion": "30",
+          "date": "2026-12-25",
+          "localizedDescription": "Toolbar centred above the keys and no longer cut off when an app gives less room, a smoother space-bar cursor, and the style button without its dot, and a new comet swipe trail.",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "size": 1470839,
+          "minOSVersion": "16.0"
+        },
         {
           "version": "1.0.1",
           "buildVersion": "28",
           "date": "2026-12-25",
           "localizedDescription": "Better tap typing and auto-correct, fixes for missed spaces, remembers words you keep, and steadier keys when iOS resizes the keyboard.",
-          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/001b01606e2580a3554ddf4528b3cda3d99fd0fa/download/MarkoVox.ipa",
           "size": 1463099,
           "minOSVersion": "16.0"
         },
