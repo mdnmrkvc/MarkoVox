@@ -231,6 +231,9 @@ struct KeyboardRootView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: 32)
+                        // Marked when space will swap the typed word for this one.
+                        .background(word == viewModel.pendingFix ? primaryInk.opacity(0.16) : .clear,
+                                    in: Capsule())
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

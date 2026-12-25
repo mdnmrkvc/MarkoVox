@@ -43,6 +43,8 @@ final class KeyboardViewModel: ObservableObject {
     }
 
     @Published var suggestions: [String] = []
+    @Published var pendingFix: String?           // what space will put in place of the typed word
+    private var tapLog: [(letter: Character, point: CGPoint)] = []   // where recent letters were tapped
     @Published var returnTitle: String?          // "search", "send"... nil shows the arrow
     @Published var extraKeys: [String] = []      // "@" and "." for email fields
     var autocapitalization: UITextAutocapitalizationType = .sentences
@@ -366,7 +368,8 @@ final class KeyboardViewModel: ObservableObject {
         barTimer?.cancel()
     }
 
-    private func setSuggestions(_ next: [String]) {
+    private func setSuggestions(_ next: [String], fix: String? = nil) {
+        if pendingFix != fix { pendingFix = fix }
         if suggestions != next { suggestions = next }
     }
 
@@ -383,7 +386,10 @@ final class KeyboardViewModel: ObservableObject {
             self.letterOdds = self.allowsCorrection ? self.engine.letterOdds(typed: word, after: previous) : nil
             guard self.allowsCorrection else { return self.setSuggestions([]) }
             if !word.isEmpty {
-                self.setSuggestions([word] + self.engine.suggestions(for: word))
+                let fix = self.fix(for: word)
+                var others = self.engine.suggestions(for: word, taps: self.taps(for: word), after: previous)
+                if let fix { others = Array(([fix] + others.filter { $0 != fix }).prefix(2)) }
+                self.setSuggestions([word] + others, fix: fix)
             } else {
                 var next = previous.map { self.engine.nextWords(after: $0) } ?? []
                 if next.isEmpty, !self.before.isEmpty { next = ["I", "the", "I'm"] }
@@ -404,17 +410,31 @@ final class KeyboardViewModel: ObservableObject {
         onInsertText?(text)
     }
 
-    /// Fix the word just finished, before the space or punctuation goes in.
-    private func autocorrect() {
-        let word = currentWord
-        guard correcting, !word.isEmpty, !keepAsTyped.contains(word.lowercased()) else { return }
+    /// Where the fingers landed for this word, or nothing if it wasn't all tapped just now.
+    private func taps(for word: String) -> [CGPoint] {
+        let tail = tapLog.suffix(word.count)
+        guard tail.count == word.count, String(tail.map(\.letter)) == word.lowercased() else { return [] }
+        return tail.map(\.point)
+    }
+
+    /// What the word before the cursor should become when it is finished, or nil to leave it.
+    private func fix(for word: String) -> String? {
+        guard correcting, !word.isEmpty, !keepAsTyped.contains(word.lowercased()) else { return nil }
         // A capitalised word in the middle of a sentence is probably a name.
         let lead = before.dropLast(word.count).trimmingCharacters(in: .whitespaces)
         let startsSentence = lead.isEmpty || ".!?\n".contains(lead.last!)
-        if word.first?.isUppercase == true && !startsSentence && word.count > 2 { return }
-        guard let fixed = engine.correction(for: word) else { return }
+        if word.first?.isUppercase == true && !startsSentence && word.count > 2 { return nil }
+        guard let fixed = engine.correction(for: word, taps: taps(for: word),
+                                            after: self.word(before: word.count)) else { return nil }
         // Don't replace a real word that simply isn't common enough to be in the list.
-        if TypingEngine.fixes[word.lowercased()] == nil && isSpelledCorrectly(word.lowercased()) { return }
+        if TypingEngine.fixes[word.lowercased()] == nil && isSpelledCorrectly(word.lowercased()) { return nil }
+        return fixed
+    }
+
+    /// Fix the word just finished, before the space or punctuation goes in.
+    private func autocorrect() {
+        let word = currentWord
+        guard let fixed = fix(for: word) else { return }
         replace(word.count, with: fixed)
         lastCorrection = (word, fixed)
     }
@@ -432,8 +452,12 @@ final class KeyboardViewModel: ObservableObject {
         UIDevice.current.playInputClick()
     }
 
-    func insertCharacter(_ char: String) {
+    func insertCharacter(_ char: String, at point: CGPoint? = nil) {
         startTyping()
+        if let point, let letter = char.first {
+            tapLog.append((letter, point))
+            if tapLog.count > 32 { tapLog.removeFirst() }
+        }
         let letter = page == .letters && char.first?.isLetter == true
         rejected = []
         let output = letter && shiftState != .off ? char.uppercased() : char
@@ -442,9 +466,9 @@ final class KeyboardViewModel: ObservableObject {
         }
         lastSwipe = nil
         lastCorrection = nil
-        if ".,!?".contains(output) {
+        if ".,!?;:)".contains(output) {
             autocorrect()
-            if autoSpaced, before.hasSuffix(" "), before.dropLast().last?.isLetter == true { onDeleteBackward?(1) }
+            if autoSpaced, ".,!?".contains(output), before.hasSuffix(" "), before.dropLast().last?.isLetter == true { onDeleteBackward?(1) }
         }
         autoSpaced = false
         onInsertText?(output)
@@ -508,6 +532,7 @@ final class KeyboardViewModel: ObservableObject {
     }
 
     func deleteOneBackward() {
+        _ = tapLog.popLast()
         onDeleteBackward?(1)
         startTyping()
         lastSwipe = nil
@@ -521,6 +546,7 @@ final class KeyboardViewModel: ObservableObject {
         let spaces = ctx.reversed().prefix(while: { $0 == " " }).count
         let word = ctx.dropLast(spaces).reversed().prefix(while: { $0 != " " && $0 != "\n" }).count
         onDeleteBackward?(max(1, spaces + word))
+        tapLog = []
         startTyping()
         setSuggestions([])
         updateAutoShift()
@@ -535,6 +561,7 @@ final class KeyboardViewModel: ObservableObject {
     func beginCursor(charactersPerLine width: Int) {
         lastSwipe = nil
         lastCorrection = nil
+        tapLog = []
         setSuggestions([])
         charactersPerLine = width
         cursorActive = true
@@ -562,10 +589,12 @@ final class KeyboardViewModel: ObservableObject {
         }
     }
 
-    func swiped(_ path: [CGPoint]) {
+    /// False when no word fits the path.
+    @discardableResult func swiped(_ path: [CGPoint]) -> Bool {
         if lastSwipe != nil { rejected = [] }   // the last swipe was kept
         let found = engine.swipe(path, after: previousWord, avoiding: rejected)
-        guard let first = found.first else { return }
+        guard let first = found.first else { return false }
+        tapLog = []
         HapticFeedback.keyTap()
         startTyping()
         lastCorrection = nil
@@ -584,6 +613,7 @@ final class KeyboardViewModel: ObservableObject {
         lastSwipe = inserted
         setSuggestions(words)
         if shiftState == .shifted { shiftState = .off }
+        return true
     }
 
     func chooseSuggestion(_ word: String) {
