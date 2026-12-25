@@ -6,6 +6,7 @@ struct KeyboardRootView: View {
     /// 235 points makes the whole panel as tall as the Apple keyboard with its suggestion bar.
     static let height: CGFloat = 235
     private static let keysHeight: CGFloat = 190
+    private static let maxHeight: CGFloat = 320
     private static let barHeight: CGFloat = 45        // kept in every app, so the bar stays centred; keys give way
 
     @ObservedObject var viewModel: KeyboardViewModel
@@ -62,8 +63,11 @@ struct KeyboardRootView: View {
     var body: some View {
         // Laid out from the room iOS actually gives, which some apps make shorter or taller.
         GeometryReader { space in
-            let height = min(space.size.height, Self.height)
-            panel(keysHeight: max(0, min(Self.keysHeight, height - Self.barHeight)))
+            // Some apps give extra height; the bar centres in it. The limit only catches the
+            // full-screen box iOS can hand over for a moment while opening.
+            let height = min(space.size.height, Self.maxHeight)
+            let keys = max(0, min(Self.keysHeight, height - Self.barHeight))
+            panel(keysHeight: keys, barSpace: height - keys)
                 .frame(height: height)
                 .frame(maxHeight: .infinity, alignment: .bottom)
         }
@@ -76,7 +80,7 @@ struct KeyboardRootView: View {
         }
     }
 
-    private func panel(keysHeight: CGFloat) -> some View {
+    private func panel(keysHeight: CGFloat, barSpace: CGFloat) -> some View {
         ZStack(alignment: .topTrailing) {
             VStack(spacing: 0) {
                 // Centred in whatever is left between the top edge and the keys.
@@ -104,7 +108,7 @@ struct KeyboardRootView: View {
                     }
 
                 styleDropdownMenu
-                    .padding(.top, 44)
+                    .padding(.top, barSpace / 2 + 20)      // just under the bar
                     .padding(.trailing, 54)
                     .transition(
                         .asymmetric(
