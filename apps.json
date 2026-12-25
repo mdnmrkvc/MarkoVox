@@ -31,7 +31,7 @@
           "buildVersion": "25",
           "date": "2026-12-24",
           "localizedDescription": "First release.",
-          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/e53667a269e3ee9fa935aaa4e17e1ef0f742a6ac/download/MarkoVox.ipa",
           "size": 1479055,
           "minOSVersion": "16.0"
         }
