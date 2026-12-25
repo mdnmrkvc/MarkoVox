@@ -24,7 +24,7 @@ def plist(srcdir, dest, exe, bid, ptype, extra):
     d = plistlib.loads((app/srcdir/'Info.plist').read_bytes())
     d.pop('LWDefaultServerURL', None); d.pop('NSLocalNetworkUsageDescription', None)
     d.update(CFBundleDevelopmentRegion='en', CFBundleExecutable=exe, CFBundleIdentifier=bid, CFBundleName='MarkoVox', CFBundleDisplayName='MarkoVox',
-             CFBundlePackageType=ptype, CFBundleShortVersionString='1.0.0', CFBundleVersion='25',
+             CFBundlePackageType=ptype, CFBundleShortVersionString='1.0.1', CFBundleVersion='26',
              CFBundleSupportedPlatforms=['iPhoneOS'], MinimumOSVersion='16.0', UIDeviceFamily=[1], DTPlatformName='iphoneos',
              LWAppGroupID=GROUP, LWKeyboardBundleID=KID,
              NSMicrophoneUsageDescription='MarkoVox records your voice and sends it to Groq to turn it into text.', **extra)
