@@ -36,7 +36,7 @@ final class KeyboardViewController: UIInputViewController {
 
         inputView?.allowsSelfSizing = true
         let hc = view.heightAnchor.constraint(equalToConstant: KeyboardRootView.height)
-        hc.priority = UILayoutPriority(999)
+        hc.priority = .required      // some apps stretch the keyboard if iOS is allowed to
         hc.isActive = true
 
         // Attach the 1x1 invisible WKWebView directly to the keyboard's root UIView
