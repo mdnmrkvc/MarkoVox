@@ -232,17 +232,13 @@ final class KeyGridView: UIView {
     private var lastLetterAt: TimeInterval = 0       // when the latest tapped letter went down
     private var spareBalloons: [KeyBalloon] = []
 
-    private let trail = CAShapeLayer()
+    private let trail = SwipeTrail()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
         // iOS drops touches on fully clear parts of a keyboard, so the gaps need a trace of colour.
         backgroundColor = UIColor(white: 0.5, alpha: 0.01)
-        trail.fillColor = nil
-        trail.lineWidth = 7
-        trail.lineCap = .round
-        trail.lineJoin = .round
         trail.zPosition = 10
         layer.addSublayer(trail)
     }
@@ -433,7 +429,7 @@ final class KeyGridView: UIView {
         UserDefaults.standard.set(Double(habit.y), forKey: "tapHabitY")
         touches.values.forEach { $0.hold?.cancel(); $0.alternates?.removeFromSuperview(); $0.balloon?.isHidden = true }
         touches = [:]
-        trail.path = nil
+        trail.clear()
         stopDeleteRepeat()
     }
 
@@ -565,7 +561,8 @@ final class KeyGridView: UIView {
             let id = ObjectIdentifier(touch)
             guard let t = touches[id] else { continue }
             let samples = event?.coalescedTouches(for: touch) ?? [touch]
-            touches[id]?.path += samples.map { $0.location(in: self) }
+            let fresh = samples.map { $0.location(in: self) }
+            touches[id]?.path += fresh
             let p = touch.location(in: self)
 
             if let last = t.cursor {
@@ -591,13 +588,16 @@ final class KeyGridView: UIView {
                     if let over { press(over, id) } else { release(id) }
                 }
             } else if t.swiping {
-                drawTrail(touches[id]?.path ?? [])
+                trail.add(fresh)
             } else if !t.committed, case .char = t.key.kind {
                 if page == .letters {
                     if startsOnLetter(t), isSwipe(t, to: p, at: touch.timestamp) {
                         t.hold?.cancel()
                         release(id)
                         touches[id]?.swiping = true
+                        trail.clear()
+                        trail.color = UIColor.label.resolvedColor(with: traitCollection)
+                        trail.add(touches[id]?.path ?? [])      // from where the stroke began
                     }
                 } else if let over = key(at: p), over !== t.key, case .char = over.kind,
                           !t.key.frame.insetBy(dx: -7, dy: -7).contains(p) {
@@ -636,7 +636,7 @@ final class KeyGridView: UIView {
             guard let t = touches[id] else { continue }
             t.hold?.cancel()
             if t.swiping {
-                trail.path = nil
+                if cancelled { trail.clear() }       // otherwise it drains away by itself
                 // A path that spells nothing was a skidding tap: keep its letter.
                 if !cancelled, viewModel?.swiped(t.path.map(layoutPoint)) == false, case .char(let c) = t.key.kind {
                     viewModel?.insertCharacter(c)
@@ -689,17 +689,6 @@ final class KeyGridView: UIView {
         let pitch = letterWidth + 5
         let rowPitch = (third.frame.midY - first.frame.midY) / 2
         return CGPoint(x: (p.x - first.frame.midX) / pitch, y: (p.y - first.frame.midY) / rowPitch * 1.35)
-    }
-
-    private func drawTrail(_ points: [CGPoint]) {
-        let path = UIBezierPath()
-        let tail = points.suffix(60)
-        if let head = tail.first {
-            path.move(to: head)
-            tail.dropFirst().forEach { path.addLine(to: $0) }
-        }
-        trail.strokeColor = UIColor.label.withAlphaComponent(0.35).cgColor
-        trail.path = path.cgPath
     }
 
     private func startDeleteRepeat() {
