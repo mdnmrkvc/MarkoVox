@@ -112,6 +112,7 @@ final class KeyboardViewModel: ObservableObject {
             engine.loadPairs(data)
         }
         let saved = UserDefaults.standard
+        keepAsTyped = Set((saved.dictionary(forKey: "keptWords") as? [String: Int] ?? [:]).filter { $0.value >= 2 }.keys)
         engine.setPicked(saved.dictionary(forKey: "swipePicks") as? [String: Int] ?? [:])
         engine.habit = CGPoint(x: saved.double(forKey: "swipeHabitX"), y: saved.double(forKey: "swipeHabitY"))
         engine.addPersonalWords(SharedStore.shared.dictionary.flatMap { $0.replacement.split(separator: " ").map(String.init) })
@@ -517,7 +518,7 @@ final class KeyboardViewModel: ObservableObject {
         startTyping()
         if let c = lastCorrection, before.hasSuffix(c.inserted + " ") {
             replace(c.inserted.count + 1, with: c.typed)
-            keepAsTyped.insert(c.typed.lowercased())
+            keep(c.typed)
             lastCorrection = nil
             refreshSuggestions()
         } else if let word = lastSwipe, before.hasSuffix(word) {
@@ -617,6 +618,7 @@ final class KeyboardViewModel: ObservableObject {
     }
 
     func chooseSuggestion(_ word: String) {
+        let pendingBeforePick = pendingFix
         HapticFeedback.keyTap()
         startTyping()
         lastCorrection = nil
@@ -631,11 +633,21 @@ final class KeyboardViewModel: ObservableObject {
             return
         }
         let typed = currentWord
-        if word == typed { keepAsTyped.insert(typed.lowercased()) }
+        if word == typed, pendingBeforePick != nil { keep(typed) }
         replace(typed.count, with: word + " ")
         autoSpaced = true
         refreshSuggestions()
         updateAutoShift()
+    }
+
+    /// The person insisted on a word. Twice, and it is never corrected again, even after a restart.
+    private func keep(_ word: String) {
+        let lower = word.lowercased()
+        keepAsTyped.insert(lower)
+        let store = UserDefaults.standard
+        var counts = store.dictionary(forKey: "keptWords") as? [String: Int] ?? [:]
+        counts[lower, default: 0] += 1
+        store.set(counts, forKey: "keptWords")
     }
 
     /// Shift works by tapping, or by holding it while typing with the other thumb.

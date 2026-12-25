@@ -11,12 +11,21 @@
       "subtitle": "A keyboard you can talk to",
       "localizedDescription": "An iPhone keyboard you can talk to. Runs on your own free Groq key.",
       "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "versionDate": "2026-12-25",
-      "versionDescription": "Better tap typing: smarter auto-correct, fewer lost letters, and the bar shows what space will change.",
+      "versionDescription": "Fixes missed spaces, and remembers words you keep.",
       "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-      "size": 1457779,
+      "size": 1463101,
       "versions": [
+        {
+          "version": "1.0.3",
+          "buildVersion": "28",
+          "date": "2026-12-25",
+          "localizedDescription": "Fixes missed spaces, and remembers words you keep.",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "size": 1463101,
+          "minOSVersion": "16.0"
+        },
         {
           "version": "1.0.2",
           "buildVersion": "27",

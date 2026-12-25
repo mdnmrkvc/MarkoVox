@@ -165,8 +165,12 @@ final class TypingEngine {
         if personal.contains(lower) || isKnown(lower) { return nil }
         if typed.dropFirst().contains(where: { $0.isUppercase }) { return nil }
         if let apostrophe = plain[lower] { return Self.matchCase(apostrophe, like: typed) }
-        guard typed.count >= 2, let top = candidates(lower, taps: taps, after: previous, limit: 1).first,
-              top.cost < 5.0 else { return nil }
+        guard typed.count >= 2 else { return nil }
+        let top = candidates(lower, taps: taps, after: previous, limit: 1).first
+        // A clear single-word slip wins; otherwise see whether it is two words.
+        if let top, top.cost < 3.5 { return Self.matchCase(top.word, like: typed) }
+        if let two = split(lower, taps: taps) { return Self.matchCase(two, like: typed) }
+        guard let top, top.cost < 5.0 else { return nil }
         return Self.matchCase(top.word, like: typed)
     }
 
@@ -211,7 +215,16 @@ final class TypingEngine {
         guard let previous, let pairs, i < listed else { return -log(alone) }
         var next = i
         if let base = baseIndex[i] { next = base }
-        let found: UInt8? = pairs.withUnsafeBytes { raw in
+        let found = pairCost(previous, next)
+        guard let found else { return -log(0.4 * alone) }
+        // A contraction shares its base word's followers, so scale by how common it is next to it.
+        let share = next == i ? 1.0 : min(1, (Double(next) + 3) / (r + 3))
+        return -log(0.6 * exp(-Double(found) / 20) * share + 0.4 * alone)
+    }
+
+    /// The stored cost of `next` following `previous`, if that pair has been seen.
+    private func pairCost(_ previous: Int, _ next: Int) -> UInt8? {
+        pairs?.withUnsafeBytes { raw in
             var lo = Int(raw.loadUnaligned(fromByteOffset: 4 + previous * 4, as: UInt32.self))
             var hi = Int(raw.loadUnaligned(fromByteOffset: 8 + previous * 4, as: UInt32.self))
             let start = 4 + (listed + 1) * 4
@@ -224,10 +237,32 @@ final class TypingEngine {
             }
             return nil
         }
-        guard let found else { return -log(0.4 * alone) }
-        // A contraction shares its base word's followers, so scale by how common it is next to it.
-        let share = next == i ? 1.0 : min(1, (Double(next) + 3) / (r + 3))
-        return -log(0.6 * exp(-Double(found) / 20) * share + 0.4 * alone)
+    }
+
+    /// Two words run together: the space was missed, or the thumb hit the letter above it instead.
+    /// Only pairs that are really seen together, so compounds and names are not torn apart.
+    func split(_ typed: String, taps: [CGPoint] = []) -> String? {
+        let c = Array(typed.lowercased())
+        guard c.count >= 4, c.count <= 24, c.allSatisfy({ Self.layout[$0] != nil }) else { return nil }
+        var best: (text: String, cost: Int)?
+        func consider(_ left: String, _ right: String, _ penalty: Int) {
+            func common(_ w: String) -> Int? {
+                guard w.count > 1 || w == "a" || w == "i", let r = rank[w] ?? plain[w].flatMap({ rank[$0] }), r < 5000 else { return nil }
+                return r
+            }
+            guard common(left) != nil, common(right) != nil,
+                  let p = contextIndex(Self.fixes[left] ?? left), let n = contextIndex(Self.fixes[right] ?? right),
+                  let seen = pairCost(p, n), Int(seen) + penalty < best?.cost ?? 110 else { return }
+            best = ((Self.fixes[left] ?? left) + " " + (Self.fixes[right] ?? right), Int(seen) + penalty)
+        }
+        for i in 1..<c.count {
+            consider(String(c[..<i]), String(c[i...]), 0)
+            // A letter from the bottom row, tapped low, was probably meant for the space bar.
+            guard i < c.count - 1, "cvbnm".contains(c[i]) else { continue }
+            if taps.count == c.count, taps[i].y < 2.7 { continue }
+            consider(String(c[..<i]), String(c[(i + 1)...]), 20)
+        }
+        return best?.text
     }
 
     /// Most likely next words, for the bar after a space.

@@ -70,3 +70,26 @@ for spread in [0.2, 0.28, 0.36] {
 let odd = ["medin", "markovox", "groq", "lol", "brb", "yeet", "xfinity", "kubectl", "nvm", "idk", "tbh", "omw", "bruh", "sheesh", "finna"]
 let changed = odd.filter { correct($0, $0.map { TypingEngine.layout[$0]! }, nil).lowercased() != $0 }
 print("unfamiliar words changed:", changed.map { "\($0)>\(correct($0, $0.map { TypingEngine.layout[$0]! }, nil))" })
+
+// Missed spaces: two neighbouring words run together, or with a bottom-row letter where the space was.
+for slipped in [false, true] {
+    rng = RNG(s: 4)
+    var n = 0, fixed = 0, wrong = 0
+    for line in text.split(separator: "\n") {
+        let w = line.split(separator: " ").map(String.init)
+        for i in stride(from: 0, to: w.count - 1, by: 2) {
+            let extra = slipped ? String(Array("vbnm")[Int(U() * 4)]) : ""
+            let typed = w[i] + extra + w[i + 1]
+            var taps = typed.map { TypingEngine.layout[$0]! }
+            if slipped { taps[w[i].count].y += 0.4 }
+            let out = correct(typed, taps, i > 0 ? w[i - 1] : nil)
+            let want = (TypingEngine.fixes[w[i]] ?? w[i]) + " " + (TypingEngine.fixes[w[i + 1]] ?? w[i + 1])
+            n += 1
+            if out.lowercased() == want.lowercased() { fixed += 1 } else if out != typed { wrong += 1 }
+        }
+    }
+    print(slipped ? "letter for space:" : "missed space:", "repaired", fixed, "of", n, "| changed to something else", wrong)
+}
+let compounds = ["doorbell", "livestream", "bookshelf", "ringtone", "smartwatch", "carpool", "paycheck", "timesheet", "workflow", "setlist"]
+print("compounds changed:", compounds.compactMap { w -> String? in
+    let out = correct(w, w.map { TypingEngine.layout[$0]! }, nil); return out == w ? nil : "\(w)>\(out)" })
