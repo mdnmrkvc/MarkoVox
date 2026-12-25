@@ -228,6 +228,7 @@ final class KeyGridView: UIView {
     private var touches: [ObjectIdentifier: Touch] = [:]
     private var deleteTimer: Timer?
     private var deleteCount = 0
+    private var lastLetterAt: TimeInterval = 0       // when the latest tapped letter went down
     private var spareBalloons: [KeyBalloon] = []
 
     private let trail = CAShapeLayer()
@@ -481,8 +482,16 @@ final class KeyGridView: UIView {
             switch t.key.kind {
             case .char(let c):
                 learnHabit(t)
-                viewModel?.insertCharacter(c)
-            case .space: viewModel?.insertSpace()
+                if page == .letters {
+                    lastLetterAt = t.began
+                    let q = layoutPoint(t.start)
+                    viewModel?.insertCharacter(c, at: CGPoint(x: q.x - habit.x, y: q.y - habit.y))
+                } else {
+                    viewModel?.insertCharacter(c)
+                }
+            case .space:
+                lastLetterAt = 0
+                viewModel?.insertSpace()
             case .enter: viewModel?.insertReturn()
             default: break
             }
@@ -617,6 +626,8 @@ final class KeyGridView: UIView {
     /// finger is clearly on the next key and has been down longer than a quick tap.
     private func isSwipe(_ t: Touch, to p: CGPoint, at now: TimeInterval) -> Bool {
         let moved = hypot(p.x - t.start.x, p.y - t.start.y)
+        // In the middle of tapping out a word, thumbs skid. It takes a clear stroke to mean a swipe.
+        if t.began - lastLetterAt < 0.4 { return moved > letterWidth * 1.6 }
         if moved > letterWidth * 1.1 { return true }
         guard now - t.began > 0.07 else { return false }
         return moved > letterWidth * 0.8 || (moved > letterWidth * 0.6 && !t.key.frame.insetBy(dx: -5, dy: -8).contains(p))
@@ -632,7 +643,10 @@ final class KeyGridView: UIView {
             t.hold?.cancel()
             if t.swiping {
                 trail.path = nil
-                if !cancelled { viewModel?.swiped(t.path.map(layoutPoint)) }
+                // A path that spells nothing was a skidding tap: keep its letter.
+                if !cancelled, viewModel?.swiped(t.path.map(layoutPoint)) == false, case .char(let c) = t.key.kind {
+                    viewModel?.insertCharacter(c)
+                }
             } else if cancelled {
                 // A system gesture took over: keep a letter, but never a stray space or return.
                 if case .char = t.key.kind, t.alternates == nil { commit(id) }

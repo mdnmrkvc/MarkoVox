@@ -3,6 +3,9 @@ import UIKit
 
 @MainActor
 struct KeyboardRootView: View {
+    /// 235 points makes the whole panel as tall as the Apple keyboard with its suggestion bar.
+    static let height: CGFloat = 235
+
     @ObservedObject var viewModel: KeyboardViewModel
     let nextKeyboardAction: (UIButton, UIEvent) -> Void
 
@@ -56,7 +59,6 @@ struct KeyboardRootView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            // 235 points makes the whole panel as tall as the Apple keyboard with its suggestion bar.
             VStack(spacing: 4) {
                 topToolbar
                     .frame(height: 32)
@@ -91,7 +93,9 @@ struct KeyboardRootView: View {
                     .zIndex(20)
             }
         }
-        .frame(height: 235)
+        .frame(height: Self.height)
+        // Nothing to steer around in a keyboard; safe-area changes would only nudge the keys.
+        .ignoresSafeArea()
         .onChange(of: viewModel.phase) { newPhase in
             if newPhase == .starting || newPhase == .recording || newPhase == .transcribing {
                 showStyleMenu = false
@@ -227,6 +231,9 @@ struct KeyboardRootView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: 32)
+                        // Marked when space will swap the typed word for this one.
+                        .background(word == viewModel.pendingFix ? primaryInk.opacity(0.16) : .clear,
+                                    in: Capsule())
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

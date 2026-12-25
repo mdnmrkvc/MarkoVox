@@ -11,6 +11,7 @@ final class TypingEngine {
     private var listed = 0                             // words from the list; personal ones follow
     private var baseIndex: [Int: Int] = [:]            // "i'm" -> "i"
     private var prefixes: [Substring: [String]] = [:]  // first two letters -> words, common first
+    private var lengths: [Int: [(index: Int, letters: [UInt8])]] = [:]   // for several near misses at once
 
     /// Keys sit on a grid measured in key widths; this is also used for "near key" typos.
     static let layout: [Character: CGPoint] = {
@@ -36,6 +37,7 @@ final class TypingEngine {
             rank[w] = i
             prefixes[w.prefix(1), default: []].append(w)
             if w.count > 1 { prefixes[w.prefix(2), default: []].append(w) }
+            if i < 30_000, !w.contains("'") { lengths[w.utf8.count, default: []].append((i, Array(w.utf8))) }
             let letters = w.filter { $0 != "'" }
             if w.contains("'") { plain[letters] = plain[letters] ?? w }
             if let f = letters.first, let l = letters.last { buckets[Self.key(f, l), default: []].append(i) }
@@ -85,16 +87,32 @@ final class TypingEngine {
         return hypot(p.x - q.x, p.y - q.y) < 1.7
     }
 
-    /// Known words one typo away, best first. Lower cost is better.
-    func candidates(_ typed: String, limit: Int = 3) -> [(word: String, cost: Double)] {
+    /// Known words the typing could have meant, best first. Lower cost is better. `taps` is where each
+    /// letter's finger landed, in `layout` units; `previous` is the word before.
+    func candidates(_ typed: String, taps: [CGPoint] = [], after previous: String? = nil,
+                    limit: Int = 3) -> [(word: String, cost: Double)] {
         let chars = Array(typed.lowercased())
         guard !chars.isEmpty, chars.count <= 24 else { return [] }
+        let touched = taps.count == chars.count
+        let context = previous.flatMap(contextIndex)
         var best: [String: Double] = [:]
+        func consider(_ s: String, _ r: Int, _ penalty: Double) {
+            let cost = penalty + 0.45 * (languageCost(r, after: context) - 2.4)
+            if cost < best[s] ?? .infinity { best[s] = cost }
+        }
         func consider(_ c: [Character], _ penalty: Double) {
             let s = String(c)
-            guard let r = rank[s] else { return }
-            let cost = penalty + log(Double(r) + 10) * 0.45
-            if cost < best[s] ?? .infinity { best[s] = cost }
+            if let r = rank[s] { consider(s, r, penalty) }
+        }
+        /// The price of meaning `a` with the tap that typed `chars[i]`.
+        func slip(_ a: Character, _ i: Int) -> Double {
+            guard touched, let want = Self.layout[a], let got = Self.layout[chars[i]] else {
+                return near(a, chars[i]) ? 1.0 : 3.2
+            }
+            let t = taps[i]
+            let further = pow(Double(t.x - want.x), 2) + pow(Double(t.y - want.y) / 1.35, 2)
+                - pow(Double(t.x - got.x), 2) - pow(Double(t.y - got.y) / 1.35, 2)
+            return min(3.2, 0.45 + max(0, further) * 1.1)     // cheap when the finger was on the line
         }
         let alphabet = Array("abcdefghijklmnopqrstuvwxyz")
         for i in 0...chars.count {
@@ -103,7 +121,7 @@ final class TypingEngine {
                 consider(d, (i > 0 && chars[i] == chars[i - 1]) ? 0.6 : 1.8)
                 for a in alphabet where a != chars[i] {              // wrong letter
                     var s = chars; s[i] = a
-                    consider(s, near(a, chars[i]) ? 1.0 : 3.2)
+                    consider(s, slip(a, i))
                 }
             }
             if i + 1 < chars.count {
@@ -115,12 +133,30 @@ final class TypingEngine {
                 consider(n, (i > 0 && chars[i - 1] == a) ? 0.3 : 1.6)
             }
         }
+        // Several letters, each just off its key.
+        let typedBytes = Array(typed.lowercased().utf8)
+        if chars.count >= 4, typedBytes.count == chars.count {
+            let allowed = chars.count >= 7 ? 3 : 2
+            next: for entry in lengths[chars.count] ?? [] {
+                var wrong = 0
+                for i in 0..<chars.count where entry.letters[i] != typedBytes[i] {
+                    wrong += 1
+                    if wrong > allowed || !near(Character(UnicodeScalar(entry.letters[i])), chars[i]) { continue next }
+                }
+                guard wrong >= 2 else { continue }
+                var penalty = 0.0
+                for i in 0..<chars.count where entry.letters[i] != typedBytes[i] {
+                    penalty += slip(Character(UnicodeScalar(entry.letters[i])), i)
+                }
+                consider(words[entry.index], entry.index, penalty)
+            }
+        }
         best[typed.lowercased()] = nil
         return best.sorted { $0.value < $1.value }.prefix(limit).map { ($0.key, $0.value) }
     }
 
     /// What to replace a finished word with, or nil to leave it alone.
-    func correction(for typed: String) -> String? {
+    func correction(for typed: String, taps: [CGPoint] = [], after previous: String? = nil) -> String? {
         let lower = typed.lowercased()
         if let fixed = Self.fixes[lower] {
             let out = Self.matchCase(fixed, like: typed)
@@ -129,21 +165,26 @@ final class TypingEngine {
         if personal.contains(lower) || isKnown(lower) { return nil }
         if typed.dropFirst().contains(where: { $0.isUppercase }) { return nil }
         if let apostrophe = plain[lower] { return Self.matchCase(apostrophe, like: typed) }
-        guard typed.count >= 2, let top = candidates(lower, limit: 1).first, top.cost < 5.6 else { return nil }
+        guard typed.count >= 2 else { return nil }
+        let top = candidates(lower, taps: taps, after: previous, limit: 1).first
+        // A clear single-word slip wins; otherwise see whether it is two words.
+        if let top, top.cost < 3.5 { return Self.matchCase(top.word, like: typed) }
+        if let two = split(lower, taps: taps) { return Self.matchCase(two, like: typed) }
+        guard let top, top.cost < 5.0 else { return nil }
         return Self.matchCase(top.word, like: typed)
     }
 
-    func suggestions(for typed: String) -> [String] {
+    func suggestions(for typed: String, taps: [CGPoint] = [], after previous: String? = nil) -> [String] {
         let lower = typed.lowercased()
         var out: [String] = []
-        if let fix = correction(for: typed) { out.append(fix) }
+        if let fix = correction(for: typed, taps: taps, after: previous) { out.append(fix) }
         var completions = 0
         for w in prefixes[lower.prefix(2)] ?? [] where w.hasPrefix(lower) && w != lower {
             out.append(Self.matchCase(Self.fixes[w] ?? w, like: typed))
             completions += 1
             if completions == 3 { break }
         }
-        out += candidates(lower).map { Self.matchCase($0.word, like: typed) }
+        out += candidates(lower, taps: taps, after: previous).map { Self.matchCase($0.word, like: typed) }
         var seen: Set<String> = [typed]
         return Array(out.filter { seen.insert($0).inserted }.prefix(2))
     }
@@ -174,7 +215,16 @@ final class TypingEngine {
         guard let previous, let pairs, i < listed else { return -log(alone) }
         var next = i
         if let base = baseIndex[i] { next = base }
-        let found: UInt8? = pairs.withUnsafeBytes { raw in
+        let found = pairCost(previous, next)
+        guard let found else { return -log(0.4 * alone) }
+        // A contraction shares its base word's followers, so scale by how common it is next to it.
+        let share = next == i ? 1.0 : min(1, (Double(next) + 3) / (r + 3))
+        return -log(0.6 * exp(-Double(found) / 20) * share + 0.4 * alone)
+    }
+
+    /// The stored cost of `next` following `previous`, if that pair has been seen.
+    private func pairCost(_ previous: Int, _ next: Int) -> UInt8? {
+        pairs?.withUnsafeBytes { raw in
             var lo = Int(raw.loadUnaligned(fromByteOffset: 4 + previous * 4, as: UInt32.self))
             var hi = Int(raw.loadUnaligned(fromByteOffset: 8 + previous * 4, as: UInt32.self))
             let start = 4 + (listed + 1) * 4
@@ -187,10 +237,32 @@ final class TypingEngine {
             }
             return nil
         }
-        guard let found else { return -log(0.4 * alone) }
-        // A contraction shares its base word's followers, so scale by how common it is next to it.
-        let share = next == i ? 1.0 : min(1, (Double(next) + 3) / (r + 3))
-        return -log(0.6 * exp(-Double(found) / 20) * share + 0.4 * alone)
+    }
+
+    /// Two words run together: the space was missed, or the thumb hit the letter above it instead.
+    /// Only pairs that are really seen together, so compounds and names are not torn apart.
+    func split(_ typed: String, taps: [CGPoint] = []) -> String? {
+        let c = Array(typed.lowercased())
+        guard c.count >= 4, c.count <= 24, c.allSatisfy({ Self.layout[$0] != nil }) else { return nil }
+        var best: (text: String, cost: Int)?
+        func consider(_ left: String, _ right: String, _ penalty: Int) {
+            func common(_ w: String) -> Int? {
+                guard w.count > 1 || w == "a" || w == "i", let r = rank[w] ?? plain[w].flatMap({ rank[$0] }), r < 5000 else { return nil }
+                return r
+            }
+            guard common(left) != nil, common(right) != nil,
+                  let p = contextIndex(Self.fixes[left] ?? left), let n = contextIndex(Self.fixes[right] ?? right),
+                  let seen = pairCost(p, n), Int(seen) + penalty < best?.cost ?? 110 else { return }
+            best = ((Self.fixes[left] ?? left) + " " + (Self.fixes[right] ?? right), Int(seen) + penalty)
+        }
+        for i in 1..<c.count {
+            consider(String(c[..<i]), String(c[i...]), 0)
+            // A letter from the bottom row, tapped low, was probably meant for the space bar.
+            guard i < c.count - 1, "cvbnm".contains(c[i]) else { continue }
+            if taps.count == c.count, taps[i].y < 2.7 { continue }
+            consider(String(c[..<i]), String(c[(i + 1)...]), 20)
+        }
+        return best?.text
     }
 
     /// Most likely next words, for the bar after a space.

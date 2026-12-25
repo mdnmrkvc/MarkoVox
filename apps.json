@@ -11,18 +11,27 @@
       "subtitle": "A keyboard you can talk to",
       "localizedDescription": "An iPhone keyboard you can talk to. Runs on your own free Groq key.",
       "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.0",
-      "versionDate": "2026-12-24",
-      "versionDescription": "First release.",
+      "version": "1.0.1",
+      "versionDate": "2026-12-25",
+      "versionDescription": "Better tap typing and auto-correct, fixes for missed spaces, remembers words you keep, and steadier keys when iOS resizes the keyboard.",
       "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-      "size": 1479055,
+      "size": 1463099,
       "versions": [
+        {
+          "version": "1.0.1",
+          "buildVersion": "28",
+          "date": "2026-12-25",
+          "localizedDescription": "Better tap typing and auto-correct, fixes for missed spaces, remembers words you keep, and steadier keys when iOS resizes the keyboard.",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "size": 1463099,
+          "minOSVersion": "16.0"
+        },
         {
           "version": "1.0.0",
           "buildVersion": "25",
           "date": "2026-12-24",
           "localizedDescription": "First release.",
-          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/e53667a269e3ee9fa935aaa4e17e1ef0f742a6ac/download/MarkoVox.ipa",
           "size": 1479055,
           "minOSVersion": "16.0"
         }

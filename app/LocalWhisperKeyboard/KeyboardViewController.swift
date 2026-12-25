@@ -9,7 +9,6 @@ extension UIInputView: UIInputViewAudioFeedback {
 final class KeyboardViewController: UIInputViewController {
     private let viewModel = KeyboardViewModel()
     private var hostingController: UIHostingController<KeyboardRootView>?
-    private var heightConstraint: NSLayoutConstraint?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -29,16 +28,18 @@ final class KeyboardViewController: UIInputViewController {
         NSLayoutConstraint.activate([
             host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            // iOS can briefly hand over a taller or shorter box than asked for. The keys keep their
+            // own size and stay on the bottom edge instead of stretching or floating with it.
+            host.view.heightAnchor.constraint(equalToConstant: KeyboardRootView.height),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         host.didMove(toParent: self)
         self.hostingController = host
 
-        let hc = view.heightAnchor.constraint(equalToConstant: 235)
+        inputView?.allowsSelfSizing = true
+        let hc = view.heightAnchor.constraint(equalToConstant: KeyboardRootView.height)
         hc.priority = UILayoutPriority(999)
         hc.isActive = true
-        self.heightConstraint = hc
 
         // Attach the 1x1 invisible WKWebView directly to the keyboard's root UIView
         viewModel.hasFullAccess = hasFullAccess
