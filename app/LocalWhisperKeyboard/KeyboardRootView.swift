@@ -6,7 +6,7 @@ struct KeyboardRootView: View {
     /// 235 points makes the whole panel as tall as the Apple keyboard with its suggestion bar.
     static let height: CGFloat = 235
     private static let keysHeight: CGFloat = 190
-    private static let barMinHeight: CGFloat = 38     // the keys give way before the bar is cut off
+    private static let barHeight: CGFloat = 45        // kept in every app, so the bar stays centred; keys give way
 
     @ObservedObject var viewModel: KeyboardViewModel
     let nextKeyboardAction: (UIButton, UIEvent) -> Void
@@ -63,7 +63,7 @@ struct KeyboardRootView: View {
         // Laid out from the room iOS actually gives, which some apps make shorter or taller.
         GeometryReader { space in
             let height = min(space.size.height, Self.height)
-            panel(keysHeight: max(0, min(Self.keysHeight, height - Self.barMinHeight)))
+            panel(keysHeight: max(0, min(Self.keysHeight, height - Self.barHeight)))
                 .frame(height: height)
                 .frame(maxHeight: .infinity, alignment: .bottom)
         }

@@ -11,18 +11,27 @@
       "subtitle": "A keyboard you can talk to",
       "localizedDescription": "An iPhone keyboard you can talk to. Runs on your own free Groq key.",
       "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "versionDate": "2026-12-25",
-      "versionDescription": "Toolbar centred above the keys and no longer cut off when an app gives less room, a smoother space-bar cursor, and the style button without its dot, and a new comet swipe trail.",
+      "versionDescription": "The bar above the keys stays centred, even in apps that give the keyboard less room.",
       "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-      "size": 1470839,
+      "size": 1470831,
       "versions": [
+        {
+          "version": "1.0.3",
+          "buildVersion": "31",
+          "date": "2026-12-25",
+          "localizedDescription": "The bar above the keys stays centred, even in apps that give the keyboard less room.",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "size": 1470831,
+          "minOSVersion": "16.0"
+        },
         {
           "version": "1.0.2",
           "buildVersion": "30",
           "date": "2026-12-25",
           "localizedDescription": "Toolbar centred above the keys and no longer cut off when an app gives less room, a smoother space-bar cursor, and the style button without its dot, and a new comet swipe trail.",
-          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/694b46f608655e74a42fdca9aab967c465513dd3/download/MarkoVox.ipa",
           "size": 1470839,
           "minOSVersion": "16.0"
         },
