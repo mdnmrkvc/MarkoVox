@@ -11,37 +11,19 @@
       "subtitle": "A keyboard you can talk to",
       "localizedDescription": "An iPhone keyboard you can talk to. Runs on your own free Groq key.",
       "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.3",
+      "version": "1.0.1",
       "versionDate": "2026-12-25",
-      "versionDescription": "Fixes missed spaces, and remembers words you keep.",
+      "versionDescription": "Better tap typing and auto-correct, fixes for missed spaces, remembers words you keep, and steadier keys when iOS resizes the keyboard.",
       "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-      "size": 1463101,
+      "size": 1463099,
       "versions": [
         {
-          "version": "1.0.3",
+          "version": "1.0.1",
           "buildVersion": "28",
           "date": "2026-12-25",
-          "localizedDescription": "Fixes missed spaces, and remembers words you keep.",
+          "localizedDescription": "Better tap typing and auto-correct, fixes for missed spaces, remembers words you keep, and steadier keys when iOS resizes the keyboard.",
           "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-          "size": 1463101,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "1.0.2",
-          "buildVersion": "27",
-          "date": "2026-12-25",
-          "localizedDescription": "Better tap typing: smarter auto-correct, fewer lost letters, and the bar shows what space will change.",
-          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-          "size": 1457779,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "1.0.1",
-          "buildVersion": "26",
-          "date": "2026-12-25",
-          "localizedDescription": "Keeps the keys the same size and place when iOS resizes the keyboard.",
-          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-          "size": 1451890,
+          "size": 1463099,
           "minOSVersion": "16.0"
         },
         {
