@@ -65,7 +65,7 @@ A few things to know:
 
 You need an iPhone on iOS 16 or later and an app that signs and installs IPA files. MarkoVox is tested with FlareStore. It isn't on the App Store.
 
-1. Download **[MarkoVox.ipa](https://github.com/mdnmrkvc/MarkoVox/raw/main/download/MarkoVox.ipa)** (version 1.0.5, build 35).
+1. Download **[MarkoVox.ipa](https://github.com/mdnmrkvc/MarkoVox/raw/main/download/MarkoVox.ipa)** (version 1.0.5, build 41).
 2. Sign and install it with your signing app. Keep the keyboard extension if it asks.
 3. Open MarkoVox, add your [Groq key](#get-a-free-groq-key), and allow the microphone.
 4. Go to iPhone **Settings > General > Keyboard > Keyboards > Add New Keyboard** and choose **MarkoVox**.
