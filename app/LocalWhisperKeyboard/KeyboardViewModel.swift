@@ -211,6 +211,7 @@ final class KeyboardViewModel: ObservableObject {
         let token = UUID()
         activeRecordingToken = token
         elapsedSeconds = 0
+        voiceLevel = 0
         recordingStartedAt = nil
         rawLevelHistory = Array(repeating: 0.08, count: 18)
         waveformLevels = rawLevelHistory
@@ -390,11 +391,12 @@ final class KeyboardViewModel: ObservableObject {
                 let fix = self.fix(for: word)
                 var others = self.engine.suggestions(for: word, taps: self.taps(for: word), after: previous)
                 if let fix { others = Array(([fix] + others.filter { $0 != fix }).prefix(2)) }
-                self.setSuggestions([word] + others, fix: fix)
+                self.setSuggestions(self.addingEmoji(for: word, to: [word] + others), fix: fix)
             } else {
                 var next = previous.map { self.engine.nextWords(after: $0) } ?? []
                 if next.isEmpty, !self.before.isEmpty { next = ["I", "the", "I'm"] }
                 if self.shiftState != .off { next = next.map { $0.prefix(1).uppercased() + $0.dropFirst() } }
+                if self.before.hasSuffix(" "), let previous { next = self.addingEmoji(for: previous, to: next) }
                 self.setSuggestions(next)
                 self.barTimer?.cancel()
                 self.barTimer = Task { [weak self] in          // back to the dictation buttons after a pause
@@ -404,6 +406,12 @@ final class KeyboardViewModel: ObservableObject {
                 }
             }
         }
+    }
+
+    /// Puts a matching emoji in the last of the three spots.
+    private func addingEmoji(for word: String, to words: [String]) -> [String] {
+        guard let emoji = EmojiWords.suggestion(for: word) else { return words }
+        return Array(words.prefix(2)) + [emoji]
     }
 
     private func replace(_ count: Int, with text: String) {
@@ -469,7 +477,8 @@ final class KeyboardViewModel: ObservableObject {
         lastCorrection = nil
         if ".,!?;:)".contains(output) {
             autocorrect()
-            if autoSpaced, ".,!?".contains(output), before.hasSuffix(" "), before.dropLast().last?.isLetter == true { onDeleteBackward?(1) }
+            if autoSpaced, ".,!?".contains(output), before.hasSuffix(" "),
+               before.dropLast().last.map({ $0.isLetter || EmojiWords.isEmoji($0) }) == true { onDeleteBackward?(1) }
         }
         autoSpaced = false
         onInsertText?(output)
@@ -612,7 +621,7 @@ final class KeyboardViewModel: ObservableObject {
         let inserted = (needsSpace ? " " : "") + cased(first)
         onInsertText?(inserted)
         lastSwipe = inserted
-        setSuggestions(words)
+        setSuggestions(addingEmoji(for: first, to: words))
         if shiftState == .shifted { shiftState = .off }
         return true
     }
@@ -625,7 +634,7 @@ final class KeyboardViewModel: ObservableObject {
         if let swipedText = lastSwipe, before.hasSuffix(swipedText) {
             let inserted = (swipedText.hasPrefix(" ") ? " " : "") + word
             replace(swipedText.count, with: inserted)
-            if inserted != swipedText {
+            if inserted != swipedText, word.first.map(EmojiWords.isEmoji) != true {
                 engine.learn(word)
                 UserDefaults.standard.set(engine.picked, forKey: "swipePicks")
             }

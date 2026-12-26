@@ -7,25 +7,17 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        FlowHomeView(router: router)
+        ZStack {
+            if router.showSetup {
+                SetupView { router.finishSetup() }.transition(.opacity)
+            } else {
+                FlowHomeView(router: router).transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: router.showSetup)
         .tint(.primary)
         .sheet(isPresented: $router.showSettings) {
             SettingsView(router: router)
-        }
-        .sheet(isPresented: $router.showTryKeyboard) {
-            NavigationStack {
-                TryKeyboardView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") {
-                                UserDefaults.standard.set(true, forKey: "triedKeyboard")
-                                router.showTryKeyboard = false
-                            }
-                        }
-                    }
-            }
-            .tint(.primary)
-            .interactiveDismissDisabled()      // only Done closes it
         }
         .sheet(isPresented: $router.showFallbackDictation) {
             FallbackDictationSheet()
@@ -99,13 +91,12 @@ private struct FallbackDictationSheet: View {
                     HStack(spacing: 11) {
                         if isRecording {
                             RoundedRectangle(cornerRadius: 4, style: .continuous).frame(width: 14, height: 14)
-                        } else {
-                            VoiceMark(width: 30)
                         }
                         Text(isRecording ? "Stop" : "Dictate")
                     }
                     .font(.system(size: 18, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 60)
+                    .background { if !isRecording, !isTranscribing { DictateLines(ink: Mono.background).clipShape(Capsule()) } }
                 }
                 .buttonStyle(MonoButtonStyle())
                 .disabled(isTranscribing)

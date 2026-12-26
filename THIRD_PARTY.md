@@ -32,3 +32,7 @@
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+## Emoji names
+
+`app/Shared/EmojiWords.swift` uses names from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json), MIT License, Copyright (c) Mu-An Chiou. Everyday names were added by hand.

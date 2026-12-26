@@ -7,34 +7,6 @@ enum Mono {
     static let quiet = Color(uiColor: UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? 0.62 : 0.42, alpha: 1) })
 }
 
-/// The app icon's mark: three voice lines, each rising into an M.
-struct VoiceMark: View {
-    var width: CGFloat
-    private var u: CGFloat { width / 734 }      // the lines are 734 units wide in the icon, ends included
-
-    var body: some View {
-        ZStack {
-            line(0).opacity(0.4)
-            line(2).opacity(0.4)
-            line(1)
-        }
-        .frame(width: width, height: 554 * u)
-        .accessibilityHidden(true)
-    }
-
-    private func line(_ i: Int) -> some View {
-        Path { p in
-            for step in 0...80 {
-                let t = Double(step) / 80
-                let rise = exp(-pow((t - 0.31) / 0.115, 2)) + exp(-pow((t - 0.69) / 0.115, 2))
-                let point = CGPoint(x: (25 + 684 * CGFloat(t)) * u, y: (205 + 162 * CGFloat(i) - 180 * CGFloat(rise)) * u)
-                if step == 0 { p.move(to: point) } else { p.addLine(to: point) }
-            }
-        }
-        .stroke(style: StrokeStyle(lineWidth: 50 * u, lineCap: .round, lineJoin: .round))
-    }
-}
-
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

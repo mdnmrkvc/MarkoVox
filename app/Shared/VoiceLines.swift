@@ -6,6 +6,7 @@ final class LineMotion {
     private(set) var open: CGFloat = 0
     private(set) var level: CGFloat = 0
     private(set) var time: Double = 0
+    var calm = false                    // slower and softer, for the full screen
     var murmur = false                  // a gentle steady ripple, while transcribing
     // The room's hum and this voice's loud moments, tracked so quiet and loud talkers both fill the lines.
     private var floor: CGFloat = 0.06
@@ -16,10 +17,10 @@ final class LineMotion {
     func step(to now: Date, opening: Bool, still: Bool) {
         let dt = min(0.05, max(0, now.timeIntervalSince(last ?? now)))
         last = now
-        if !still { time += dt * (1 + 0.9 * Double(level)) }
+        if !still { time += dt * (calm ? 0.6 + 0.4 * Double(level) : 1 + 0.9 * Double(level)) }
         open += ((opening ? 1 : 0) - open) * CGFloat(1 - exp(-dt * 6))
         let goal = !opening ? 0 : (murmur ? 0.14 : heard(dt))
-        level += (goal - level) * CGFloat(1 - exp(-dt * (goal > level ? 26 : 8)))   // quick up, soft down
+        level += (goal - level) * CGFloat(1 - exp(-dt * (goal > level ? (calm ? 9 : 26) : (calm ? 3.5 : 8))))   // quick up, soft down
         if !opening, open < 0.004 { open = 0; level = 0 }
     }
 

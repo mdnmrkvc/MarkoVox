@@ -45,6 +45,7 @@ enum TextCleanup {
     static func clean(_ raw: String, mode: TranscriptionMode, dictionary: [DictionaryEntry], context: String?, smartSpacing: Bool) -> String {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return "" }
+        text = EmojiWords.replaceSpoken(in: text)
 
         text = sub(re(#"\s*[,.]?\s*\bnew paragraph\b[.,]?\s*"#), text, "\n\n")
         text = sub(re(#"\s*[,.]?\s*\bnew line\b[.,]?\s*"#), text, "\n")

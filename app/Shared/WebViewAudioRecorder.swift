@@ -28,7 +28,7 @@ public enum WebViewMicError: LocalizedError, Sendable {
         case .permissionDenied:
             return "Allow the microphone in MarkoVox"
         case .micUnavailable(let detail):
-            return "Mic unavailable: \(detail)"
+            return detail
         case .webViewNotAttached:
             return "Mic isn't ready, try again"
         case .noSound:
@@ -282,7 +282,9 @@ public final class WebViewAudioRecorder: NSObject {
                 teardown()                  // next try starts with a brand new page
                 onError?(.noSound)
             } else {
-                onError?(.micUnavailable("\(name): \(message)"))
+                SharedStore.shared.lastDiagnostic = "\(name): \(message)"
+                teardown()
+                onError?(.micUnavailable("The mic didn't start, try again"))
             }
 
         case "stopped":
@@ -315,6 +317,8 @@ public final class WebViewAudioRecorder: NSObject {
       let watchdog = null;
       let running = false;
       let activeRid = 0;
+      let turn = 0;               // goes up with every start and stop, so a slow start knows it is stale
+      let failedStarts = 0;
       let lastPing = 0;
       let phase = 0;
       let prevSample = 0;
@@ -409,6 +413,10 @@ public final class WebViewAudioRecorder: NSObject {
         }
       }
 
+      function letGo(s) {
+        try { if (s) s.getTracks().forEach(t => t.stop()); } catch (e) {}
+      }
+
       async function acquireAudioContext() {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (audioCtx && audioCtx.state !== "closed") {
@@ -435,20 +443,25 @@ public final class WebViewAudioRecorder: NSObject {
       };
 
       window.__pfStop = function(reason) {
+        turn++;
         cleanup(reason || "stop", false);
       };
 
       window.__pfTeardown = function() {
+        turn++;
         cleanup(null, true);
       };
 
       window.__pfStart = function(rid) {
         silentStarts = 0;
+        failedStarts = 0;
         return begin(rid, false);
       };
 
       async function begin(rid, fresh) {
         cleanup(null, fresh);
+        const mine = ++turn;
+        let opened = null;
         activeRid = rid;
         lastPing = Date.now();
 
@@ -460,7 +473,7 @@ public final class WebViewAudioRecorder: NSObject {
         try {
           // Disable WebRTC call DSP (echoCancellation/noiseSuppression/AGC) so iOS CoreAudio
           // uses fast RemoteIO instead of slow VoiceProcessingIO.
-          stream = await navigator.mediaDevices.getUserMedia({
+          opened = await navigator.mediaDevices.getUserMedia({
             audio: {
               channelCount: 1,
               echoCancellation: false,
@@ -470,17 +483,13 @@ public final class WebViewAudioRecorder: NSObject {
             video: false
           });
 
-          if (activeRid !== rid) {
-            cleanup("superseded", false);
-            return;
-          }
+          // Stopped or restarted while the mic was still connecting, which AirPods make likely.
+          if (mine !== turn) { letGo(opened); return; }
+          stream = opened;
 
-          audioCtx = await acquireAudioContext();
-
-          if (activeRid !== rid) {
-            cleanup("superseded", false);
-            return;
-          }
+          const ctx = await acquireAudioContext();
+          if (mine !== turn) { letGo(opened); return; }
+          audioCtx = ctx;
 
           source = audioCtx.createMediaStreamSource(stream);
           processor = audioCtx.createScriptProcessor(BUFFER_SIZE, 1, 1);
@@ -545,7 +554,16 @@ public final class WebViewAudioRecorder: NSObject {
           processor.connect(muteGain);
           muteGain.connect(audioCtx.destination);
         } catch (err) {
+          letGo(opened);
+          if (mine !== turn) return;
           cleanup(null, true);
+          const denied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+          if (!denied && failedStarts < 2) {      // give a changing mic a moment, then try again
+            failedStarts++;
+            await new Promise(function(r) { setTimeout(r, 350); });
+            if (mine === turn) return begin(rid, true);
+            return;
+          }
           post({
             type: "error",
             rid: rid,
@@ -582,7 +600,7 @@ extension WebViewAudioRecorder: WKUIDelegate, WKNavigationDelegate {
         isWebPageReady = false
         if isRecording {
             cancelRecording()
-            onError?(.micUnavailable("it restarted, try again"))
+            onError?(.micUnavailable("The mic restarted, try again"))
         }
         webView.loadHTMLString(Self.captureHTML, baseURL: Self.secureBaseURL)
     }

@@ -45,7 +45,6 @@ struct FlowHomeView: View {
             await checkKey()
             await askForMicIfNeeded()
         }
-        .onChange(of: router.showSettings) { open in if !open { refreshLocalChecks() } }
         .onChange(of: router.shouldPromptMicPermission) { _ in Task { await askForMicIfNeeded() } }
         .onChange(of: store.apiToken) { _ in Task { await checkKey() } }
         .onChange(of: scenePhase) { scene in
@@ -87,7 +86,7 @@ struct FlowHomeView: View {
                 setupRow("Microphone", "Needed to record", "Allow") { Task { await requestMicrophone() } }
             }
             if !keyboardInstalled {
-                setupRow("Keyboard", "Add MarkoVox and allow Full Access", "Settings") { openSystemSettings() }
+                setupRow("Keyboard", "Add MarkoVox and allow Full Access", "Settings") { SetupCheck.openKeyboardSettings() }
             }
         }
     }
@@ -199,6 +198,7 @@ struct FlowHomeView: View {
         TimelineView(.animation(paused: !linesMoving)) { context in
             Canvas { canvas, size in
                 if linesMoving {
+                    motion.calm = true
                     motion.murmur = phase == .working
                     motion.step(to: context.date, opening: phase != .idle, still: reduceMotion)
                 }
@@ -208,7 +208,7 @@ struct FlowHomeView: View {
                     let rest = listTop + CGFloat(min(i, rowsShown)) * Self.rowHeight
                     let lifted = size.height * (0.15 + 0.7 * CGFloat(i) / 6)
                     let y = rest + (lifted - rest) * p
-                    let reach = p * (3 + 104 * motion.level * (1 - away * 0.17))
+                    let reach = p * (3 + 50 * motion.level * (1 - away * 0.17))
                     let faint: CGFloat = i <= rowsShown ? 0.14 : 0
                     let ink = faint + (1 - away * 0.17 - faint) * p
                     canvas.stroke(motion.path(line: i, y: y, height: reach, from: 0, width: size.width),
@@ -232,7 +232,6 @@ struct FlowHomeView: View {
                 HStack(spacing: 11) {
                     switch phase {
                     case .idle:
-                        VoiceMark(width: 30)
                         Text("Dictate")
                     case .recording:
                         RoundedRectangle(cornerRadius: 4, style: .continuous).frame(width: 14, height: 14)
@@ -251,7 +250,12 @@ struct FlowHomeView: View {
                 .foregroundStyle(idle ? Mono.background : Color.primary)
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, minHeight: 60)
-                .background(Capsule().fill(idle ? Color.primary : Mono.background))
+                .background {
+                    ZStack {
+                        Capsule().fill(idle ? Color.primary : Mono.background)
+                        if idle { DictateLines(ink: Mono.background).clipShape(Capsule()).transition(.opacity) }
+                    }
+                }
                 .overlay(Capsule().strokeBorder(Color.primary.opacity(phase == .working ? 0.3 : 1), lineWidth: 2))
             }
             .buttonStyle(PressStyle())
@@ -273,15 +277,8 @@ struct FlowHomeView: View {
     // MARK: Checks
 
     private func refreshLocalChecks() {
-        micGranted = AVAudioSession.sharedInstance().recordPermission == .granted
-        keyboardInstalled = UITextInputMode.activeInputModes.contains { mode in
-            (mode.value(forKey: "identifier") as? String)?.contains(AppGroup.keyboardBundleIdentifier) == true
-        }
-        // Offered until Done is tapped, so it survives iOS restarting the app during keyboard setup.
-        if keyboardInstalled, !UserDefaults.standard.bool(forKey: "triedKeyboard"),
-           !router.showSettings, !router.showFallbackDictation {
-            router.showTryKeyboard = true
-        }
+        micGranted = SetupCheck.micAllowed
+        keyboardInstalled = SetupCheck.keyboardAdded
     }
 
     private func checkKey() async {
@@ -304,15 +301,9 @@ struct FlowHomeView: View {
     }
 
     private func requestMicrophone() async {
-        let granted = await withCheckedContinuation { continuation in
-            AVAudioSession.sharedInstance().requestRecordPermission { continuation.resume(returning: $0) }
-        }
+        let granted = await SetupCheck.requestMic()
         micGranted = granted
-        if !granted { openSystemSettings() }
-    }
-
-    private func openSystemSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        if !granted { SetupCheck.openSystemSettings() }
     }
 
     // MARK: Dictation
