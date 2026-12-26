@@ -4,21 +4,24 @@ import SwiftUI
 @MainActor
 final class AppRouter: ObservableObject {
     enum HomeScreen: Hashable { case history }
-    enum SettingsScreen: Hashable { case key, dictionary }
+    enum SettingsScreen: Hashable { case key, dictionary, tryKeyboard }
 
     @Published var homePath: [HomeScreen] = []
     @Published var settingsPath: [SettingsScreen] = []
     @Published var showSettings = false
     @Published var showFallbackDictation = false
     @Published var shouldPromptMicPermission = false
+    @Published var showTryKeyboard = false
 
     func openSettings(_ screen: SettingsScreen? = nil) {
+        showTryKeyboard = false
         settingsPath = screen.map { [$0] } ?? []
         showSettings = true
     }
 
     private func goHome() {
         showSettings = false
+        showTryKeyboard = false
         homePath = []
     }
 

@@ -45,6 +45,7 @@ struct FlowHomeView: View {
             await checkKey()
             await askForMicIfNeeded()
         }
+        .onChange(of: router.showSettings) { open in if !open { refreshLocalChecks() } }
         .onChange(of: router.shouldPromptMicPermission) { _ in Task { await askForMicIfNeeded() } }
         .onChange(of: store.apiToken) { _ in Task { await checkKey() } }
         .onChange(of: scenePhase) { scene in
@@ -275,6 +276,11 @@ struct FlowHomeView: View {
         micGranted = AVAudioSession.sharedInstance().recordPermission == .granted
         keyboardInstalled = UITextInputMode.activeInputModes.contains { mode in
             (mode.value(forKey: "identifier") as? String)?.contains(AppGroup.keyboardBundleIdentifier) == true
+        }
+        // Offered until Done is tapped, so it survives iOS restarting the app during keyboard setup.
+        if keyboardInstalled, !UserDefaults.standard.bool(forKey: "triedKeyboard"),
+           !router.showSettings, !router.showFallbackDictation {
+            router.showTryKeyboard = true
         }
     }
 

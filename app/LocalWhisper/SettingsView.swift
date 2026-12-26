@@ -27,6 +27,7 @@ struct SettingsView: View {
                     .buttonStyle(RowStyle())
 
                     Group {
+                    link("Try the keyboard", "", .tryKeyboard)
                     Text("Made by Medin Markovic\n2027")
                         .font(.footnote)
                         .lineSpacing(3)
@@ -61,6 +62,7 @@ struct SettingsView: View {
                 switch screen {
                 case .key: KeyView()
                 case .dictionary: DictionaryView()
+                case .tryKeyboard: TryKeyboardView()
                 }
             }
         }

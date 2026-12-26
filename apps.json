@@ -11,18 +11,27 @@
       "subtitle": "A keyboard you can talk to",
       "localizedDescription": "An iPhone keyboard you can talk to. Runs on your own free Groq key.",
       "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.4",
-      "versionDate": "2026-12-25",
-      "versionDescription": "Asks iOS to keep the keyboard at its usual size in every app, and centres the bar if an app still adds room.",
+      "version": "1.0.5",
+      "versionDate": "2026-12-26",
+      "versionDescription": "A screen for trying the keyboard after you add it, which stays until you tap Done.",
       "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-      "size": 1470978,
+      "size": 1484625,
       "versions": [
+        {
+          "version": "1.0.5",
+          "buildVersion": "35",
+          "date": "2026-12-26",
+          "localizedDescription": "A screen for trying the keyboard after you add it, which stays until you tap Done.",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "size": 1484625,
+          "minOSVersion": "16.0"
+        },
         {
           "version": "1.0.4",
           "buildVersion": "33",
           "date": "2026-12-25",
           "localizedDescription": "Asks iOS to keep the keyboard at its usual size in every app, and centres the bar if an app still adds room.",
-          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
+          "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/ba948ee721c4babbbc38c0a20c2e7f60617de786/download/MarkoVox.ipa",
           "size": 1470978,
           "minOSVersion": "16.0"
         },

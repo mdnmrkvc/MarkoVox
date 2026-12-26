@@ -12,6 +12,21 @@ struct ContentView: View {
         .sheet(isPresented: $router.showSettings) {
             SettingsView(router: router)
         }
+        .sheet(isPresented: $router.showTryKeyboard) {
+            NavigationStack {
+                TryKeyboardView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") {
+                                UserDefaults.standard.set(true, forKey: "triedKeyboard")
+                                router.showTryKeyboard = false
+                            }
+                        }
+                    }
+            }
+            .tint(.primary)
+            .interactiveDismissDisabled()      // only Done closes it
+        }
         .sheet(isPresented: $router.showFallbackDictation) {
             FallbackDictationSheet()
                 .presentationDetents([.medium])
