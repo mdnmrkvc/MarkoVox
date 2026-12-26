@@ -17,7 +17,7 @@ final class AppRouter: ObservableObject {
 
     init() {
         // Anyone already up and running skips it; Settings can bring it back.
-        let ready = !SharedStore.shared.apiToken.isEmpty && SetupCheck.micAllowed && SetupCheck.keyboardAdded
+        let ready = (SharedStore.shared.offlineMode || !SharedStore.shared.apiToken.isEmpty) && SetupCheck.micAllowed && SetupCheck.keyboardAdded
         if ready { UserDefaults.standard.set(true, forKey: Self.setupDone) }
         showSetup = !UserDefaults.standard.bool(forKey: Self.setupDone)
     }

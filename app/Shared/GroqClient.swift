@@ -16,6 +16,8 @@ public enum GroqError: LocalizedError, Sendable {
     case unreachable(String)
     case http(Int, String)
     case badResponse
+    case offlineNotAllowed
+    case offline(String)
 
     public var errorDescription: String? {
         switch self {
@@ -27,6 +29,8 @@ public enum GroqError: LocalizedError, Sendable {
         case .unreachable(let d): return "Can't reach Groq (\(d))"
         case .http(let code, let d): return "Groq error \(code): \(d)"
         case .badResponse: return "Unexpected response from Groq"
+        case .offlineNotAllowed: return "Turn on Offline mode in MarkoVox"
+        case .offline(let why): return why
         }
     }
 }
@@ -140,9 +144,11 @@ public actor GroqSession {
     private let context: String?
     private let smartSpacing: Bool
     private let fixCorrections: Bool
+    private let offline: Bool
     private var pcm = Data()
 
-    public init(apiKey: String, mode: TranscriptionMode, dictionary: [DictionaryEntry], context: String?, smartSpacing: Bool, fixCorrections: Bool) {
+    public init(apiKey: String, mode: TranscriptionMode, dictionary: [DictionaryEntry], context: String?, smartSpacing: Bool, fixCorrections: Bool, offline: Bool) {
+        self.offline = offline
         self.fixCorrections = fixCorrections
         self.apiKey = apiKey
         self.mode = mode
@@ -166,8 +172,23 @@ public actor GroqSession {
         case .tooQuiet: throw GroqError.emptyAudio
         case .speech: break
         }
-        let wav = AudioWAVEncoder.encodePCM16ToWAV(pcmData: SpeechAudio.levelled(audio), sampleRate: 16_000, channels: 1)
+        let levelled = SpeechAudio.levelled(audio)
         let hints = dictionary.map { $0.replacement }
+        let seconds = AudioWAVEncoder.durationSeconds(forPCM16Bytes: audio.count, sampleRate: 16_000)
+        func response(_ raw: String, _ meant: String) -> TranscriptionResponse {
+            TranscriptionResponse(
+                text: TextCleanup.clean(meant, mode: mode, dictionary: dictionary, context: context, smartSpacing: smartSpacing),
+                rawText: raw,
+                durationSeconds: seconds,
+                inferenceMs: Date().timeIntervalSince(start) * 1000
+            )
+        }
+        if offline {
+            let raw = try await OfflineSpeech.transcribe(pcm: levelled, hints: hints)
+            let meant = fixCorrections ? await OfflineSpeech.applySpokenEdits(raw) : raw
+            return response(raw, meant)
+        }
+        let wav = AudioWAVEncoder.encodePCM16ToWAV(pcmData: levelled, sampleRate: 16_000, channels: 1)
         var raw = try await GroqClient.transcribe(wav: wav, key: apiKey, hints: hints)
         if SpeechAudio.looksInvented(raw, hints: hints) {
             // Ask again without the dictionary. Real words survive this; made-up ones change or vanish.
@@ -176,11 +197,6 @@ public actor GroqSession {
             if SpeechAudio.looksInvented(raw, hints: []), first != raw || raw.lowercased().contains("www") { throw GroqError.emptyAudio }
         }
         let meant = fixCorrections ? await GroqClient.applySpokenEdits(raw, key: apiKey) : raw
-        return TranscriptionResponse(
-            text: TextCleanup.clean(meant, mode: mode, dictionary: dictionary, context: context, smartSpacing: smartSpacing),
-            rawText: raw,
-            durationSeconds: AudioWAVEncoder.durationSeconds(forPCM16Bytes: audio.count, sampleRate: 16_000),
-            inferenceMs: Date().timeIntervalSince(start) * 1000
-        )
+        return response(raw, meant)
     }
 }

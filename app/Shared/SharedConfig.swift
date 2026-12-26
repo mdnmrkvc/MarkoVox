@@ -156,6 +156,7 @@ public final class SharedStore: ObservableObject {
         static let autoCorrect = "pf.autoCorrect"
         static let didSwapStarters = "pf.didSwapStarters2"
         static let fixCorrections = "pf.fixCorrections"
+        static let offlineMode = "pf.offlineMode"
         static let enableHaptics = "pf.enableHaptics"
         static let prewarmWebView = "pf.prewarmWebView"
         static let autoTrailingSpace = "pf.autoTrailingSpace"
@@ -180,6 +181,11 @@ public final class SharedStore: ObservableObject {
 
     @Published public var fixCorrections: Bool {
         didSet { defaults.set(fixCorrections, forKey: Keys.fixCorrections) }
+    }
+
+    /// Transcribe on the phone with Apple's models instead of Groq.
+    @Published public var offlineMode: Bool {
+        didSet { defaults.set(offlineMode, forKey: Keys.offlineMode) }
     }
 
     @Published public var autoCorrect: Bool {
@@ -226,6 +232,7 @@ public final class SharedStore: ObservableObject {
         self.apiToken = defaults.string(forKey: Keys.apiToken) ?? ""
         self.mode = TranscriptionMode.fromLegacyRawValue(defaults.string(forKey: Keys.mode) ?? "")
         self.fixCorrections = defaults.object(forKey: Keys.fixCorrections) as? Bool ?? true
+        self.offlineMode = defaults.bool(forKey: Keys.offlineMode)
         self.autoCorrect = defaults.object(forKey: Keys.autoCorrect) as? Bool ?? true
         self.smartSpacing = defaults.object(forKey: Keys.smartSpacing) as? Bool ?? true
         self.enableHaptics = defaults.object(forKey: Keys.enableHaptics) as? Bool ?? true
@@ -267,6 +274,7 @@ public final class SharedStore: ObservableObject {
         apiToken = defaults.string(forKey: Keys.apiToken) ?? ""
         mode = TranscriptionMode.fromLegacyRawValue(defaults.string(forKey: Keys.mode) ?? "")
         fixCorrections = defaults.object(forKey: Keys.fixCorrections) as? Bool ?? true
+        offlineMode = defaults.bool(forKey: Keys.offlineMode)
         autoCorrect = defaults.object(forKey: Keys.autoCorrect) as? Bool ?? true
         smartSpacing = defaults.object(forKey: Keys.smartSpacing) as? Bool ?? true
         enableHaptics = defaults.object(forKey: Keys.enableHaptics) as? Bool ?? true

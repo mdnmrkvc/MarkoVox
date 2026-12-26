@@ -221,7 +221,7 @@ final class KeyboardViewModel: ObservableObject {
         HapticFeedback.keyTap()
 
         let store = SharedStore.shared
-        guard !store.apiToken.isEmpty else {
+        guard store.offlineMode || !store.apiToken.isEmpty else {
             HapticFeedback.error()
             phase = .error(message: "Copy your key in MarkoVox, then paste", recovery: .pasteKey)
             return
@@ -233,7 +233,8 @@ final class KeyboardViewModel: ObservableObject {
             dictionary: store.dictionary,
             context: onContextBeforeCursor?().map { String($0.suffix(80)) },
             smartSpacing: store.smartSpacing,
-            fixCorrections: store.fixCorrections
+            fixCorrections: store.fixCorrections,
+            offline: store.offlineMode
         )
 
         recorder.startRecording()
@@ -299,7 +300,9 @@ final class KeyboardViewModel: ObservableObject {
                 guard self.activeRecordingToken == currentToken else { return }
                 HapticFeedback.error()
                 if case .unreachable = err { self.serverStatus = .unreachable }
-                if case .unauthorized = err {
+                if case .offlineNotAllowed = err {
+                    self.phase = .error(message: err.localizedDescription, recovery: .openAppSettings)
+                } else if case .unauthorized = err {
                     self.phase = .error(message: err.localizedDescription, recovery: .openAppSettings)
                 } else if case .silentMic = err {
                     self.recorder.teardown()
@@ -879,7 +882,7 @@ final class KeyboardViewModel: ObservableObject {
         lastHealthCheckAt = Date()
         healthTask?.cancel()
         let key = SharedStore.shared.apiToken
-        guard !key.isEmpty else { return }
+        guard !key.isEmpty, !SharedStore.shared.offlineMode else { return }
         healthTask = Task {
             do {
                 let ms = try await GroqClient.checkKey(key)

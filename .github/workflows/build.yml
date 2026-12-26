@@ -1,0 +1,26 @@
+name: Build IPA
+on:
+  push:
+    branches: [offline-mode]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install ldid
+      - run: python3 -m pip install --break-system-packages pillow
+      - run: python3 build.py
+      - name: Check that older iPhones can still open it
+        run: |
+          for b in out/Payload/LocalWhisper.app/LocalWhisper out/Payload/LocalWhisper.app/PlugIns/LocalWhisperKeyboard.appex/LocalWhisperKeyboard; do
+            if otool -l "$b" | grep -B2 -A2 FoundationModels | grep -q 'cmd LC_LOAD_DYLIB'; then
+              echo "::error::FoundationModels is not weak-linked in $b"; exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MarkoVox-offline
+          path: MarkoVox.ipa

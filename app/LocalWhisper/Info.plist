@@ -42,7 +42,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>MarkoVox uses your microphone to turn your speech into text with Groq.</string>
+	<string>MarkoVox uses the microphone to turn your speech into text.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Offline mode turns your speech into text on this iPhone.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>

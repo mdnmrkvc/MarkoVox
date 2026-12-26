@@ -47,6 +47,7 @@ struct FlowHomeView: View {
         }
         .onChange(of: router.shouldPromptMicPermission) { _ in Task { await askForMicIfNeeded() } }
         .onChange(of: store.apiToken) { _ in Task { await checkKey() } }
+        .onChange(of: store.offlineMode) { _ in Task { await checkKey() } }
         .onChange(of: scenePhase) { scene in
             if scene == .active {
                 refreshLocalChecks()
@@ -282,6 +283,10 @@ struct FlowHomeView: View {
     }
 
     private func checkKey() async {
+        guard !store.offlineMode else {
+            keyProblem = nil
+            return
+        }
         guard !store.apiToken.isEmpty else {
             keyProblem = "Add your key to start"
             return
@@ -318,7 +323,7 @@ struct FlowHomeView: View {
 
     private func start() async {
         note = nil
-        guard !store.apiToken.isEmpty else {
+        guard store.offlineMode || !store.apiToken.isEmpty else {
             router.openSettings(.key)
             return
         }
@@ -328,7 +333,8 @@ struct FlowHomeView: View {
         }
         guard phase == .idle else { return }
         let next = GroqSession(apiKey: store.apiToken, mode: store.mode, dictionary: store.dictionary,
-                               context: nil, smartSpacing: false, fixCorrections: store.fixCorrections)
+                               context: nil, smartSpacing: false, fixCorrections: store.fixCorrections,
+                               offline: store.offlineMode)
         recorder.onPCMChunk = { chunk, value in
             motion.voice = CGFloat(value)
             Task { await next.appendPCMChunk(chunk) }

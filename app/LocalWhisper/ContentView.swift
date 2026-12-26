@@ -141,7 +141,8 @@ private struct FallbackDictationSheet: View {
             dictionary: store.dictionary,
             context: nil,
             smartSpacing: false,
-            fixCorrections: store.fixCorrections
+            fixCorrections: store.fixCorrections,
+            offline: store.offlineMode
         )
         self.streamSession = session
 

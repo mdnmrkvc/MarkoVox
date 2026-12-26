@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var keyStatus = ""
     @State private var micAllowed = false
     @State private var keyboardAdded = false
+    @State private var offlineProblem: String?
 
     var body: some View {
         NavigationStack(path: $router.settingsPath) {
@@ -87,6 +88,14 @@ struct SettingsView: View {
             switch tab {
             case .dictation:
                 link("Dictionary", store.dictionary.count == 1 ? "1 word" : "\(store.dictionary.count) words") { router.settingsPath.append(.dictionary) }
+                Toggle("Offline mode", isOn: Binding(get: { store.offlineMode }, set: setOffline)).flatRow()
+                if let note = offlineProblem ?? (store.offlineMode ? offlineNote : nil) {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(Mono.quiet)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
+                }
                 Toggle("Fix spoken corrections", isOn: $store.fixCorrections).flatRow()
                 Toggle("Space after dictation", isOn: $store.autoTrailingSpace).flatRow()
                 Toggle("Match spacing and capitals", isOn: $store.smartSpacing).flatRow()
@@ -132,6 +141,34 @@ struct SettingsView: View {
             .flatRow()
         }
         .buttonStyle(RowStyle())
+    }
+
+    private var offlineNote: String {
+        "Your iPhone does the transcribing and nothing goes to Groq. "
+            + (OfflineSpeech.intelligenceProblem.map { "Spoken corrections are left as said: " + $0 }
+               ?? "Apple Intelligence handles spoken corrections.")
+    }
+
+    private func setOffline(_ on: Bool) {
+        offlineProblem = nil
+        guard on else {
+            store.offlineMode = false
+            return
+        }
+        guard OfflineSpeech.isSupported else {
+            offlineProblem = "Offline speech isn't available on this iPhone."
+            return
+        }
+        Task {
+            guard await OfflineSpeech.requestPermission() else {
+                offlineProblem = "Allow Speech Recognition for MarkoVox in iPhone Settings, then try again."
+                return
+            }
+            offlineProblem = "Getting Apple's speech model ready…"
+            let problem = await OfflineSpeech.prepare()
+            offlineProblem = problem
+            if problem == nil { store.offlineMode = true }
+        }
     }
 
     private func refresh() {

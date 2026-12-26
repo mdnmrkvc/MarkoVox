@@ -25,7 +25,9 @@
 	<key>LWDefaultServerURL</key>
 	<string>$(DEFAULT_SERVER_URL)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>MarkoVox uses the microphone to turn your speech into text with Groq.</string>
+	<string>MarkoVox uses the microphone to turn your speech into text.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Offline mode turns your speech into text on this iPhone.</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>
