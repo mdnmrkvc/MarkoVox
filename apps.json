@@ -15,7 +15,7 @@
       "versionDate": "2026-12-26",
       "versionDescription": "A screen for trying the keyboard after you add it, which stays until you tap Done.",
       "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-      "size": 1474415,
+      "size": 1484625,
       "versions": [
         {
           "version": "1.0.5",
@@ -23,7 +23,7 @@
           "date": "2026-12-26",
           "localizedDescription": "A screen for trying the keyboard after you add it, which stays until you tap Done.",
           "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
-          "size": 1474415,
+          "size": 1484625,
           "minOSVersion": "16.0"
         },
         {

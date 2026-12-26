@@ -25,9 +25,9 @@ struct SettingsView: View {
                         row("Keyboard setup", keyboardInstalled ? "Done" : "Open")
                     }
                     .buttonStyle(RowStyle())
-                    link("Try the keyboard", "", .tryKeyboard)
 
                     Group {
+                    link("Try the keyboard", "", .tryKeyboard)
                     Text("Made by Medin Markovic\n2027")
                         .font(.footnote)
                         .lineSpacing(3)
