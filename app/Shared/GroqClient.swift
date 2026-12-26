@@ -183,13 +183,21 @@ public actor GroqSession {
                 inferenceMs: Date().timeIntervalSince(start) * 1000
             )
         }
-        if offline {
+        func onPhone() async throws -> TranscriptionResponse {
             let raw = try await OfflineSpeech.transcribe(pcm: levelled, hints: hints)
             let meant = fixCorrections ? await OfflineSpeech.applySpokenEdits(raw) : raw
             return response(raw, meant)
         }
+        if offline { return try await onPhone() }
         let wav = AudioWAVEncoder.encodePCM16ToWAV(pcmData: levelled, sampleRate: 16_000, channels: 1)
-        var raw = try await GroqClient.transcribe(wav: wav, key: apiKey, hints: hints)
+        var raw: String
+        do {
+            raw = try await GroqClient.transcribe(wav: wav, key: apiKey, hints: hints)
+        } catch GroqError.unreachable(let why) {
+            // No connection: listen on the phone, if speech recognition was allowed in the app.
+            guard OfflineSpeech.isAllowed, OfflineSpeech.isSupported else { throw GroqError.unreachable(why) }
+            return try await onPhone()
+        }
         if SpeechAudio.looksInvented(raw, hints: hints) {
             // Ask again without the dictionary. Real words survive this; made-up ones change or vanish.
             let first = raw
