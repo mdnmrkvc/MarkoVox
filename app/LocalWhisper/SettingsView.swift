@@ -25,6 +25,7 @@ struct SettingsView: View {
                         row("Keyboard setup", keyboardInstalled ? "Done" : "Open")
                     }
                     .buttonStyle(RowStyle())
+                    link("Try the keyboard", "", .tryKeyboard)
 
                     Group {
                     Text("Made by Medin Markovic\n2027")
@@ -61,6 +62,7 @@ struct SettingsView: View {
                 switch screen {
                 case .key: KeyView()
                 case .dictionary: DictionaryView()
+                case .tryKeyboard: TryKeyboardView()
                 }
             }
         }
