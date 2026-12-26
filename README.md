@@ -15,9 +15,12 @@ It runs on your own free [Groq](https://groq.com) key. There's no subscription a
 - **Dictates inside the keyboard.** You stay in the app you're writing in.
 - **Three styles.** Formal has full punctuation, Casual drops the final period, and lowercase drops capitals too.
 - **Cleans up as it goes.** It removes "um" and "uh", repeated words and extra spaces. Say "new line", "new paragraph", "bullet point" or "question mark" to format.
+- **Says it in emoji.** Say "fire emoji" and you get 🔥.
 - **Fixes what you take back.** "Let's meet Saturday, no, Sunday" comes out as "Let's meet Sunday."
 - **Learns your words.** Add names and terms to the dictionary so they're spelled your way.
-- **Types and swipes.** English word suggestions, auto-correct, held keys for accents, and a space bar you can hold to move the cursor.
+- **Types and swipes.** English word suggestions, held keys for accents, a comet trail behind your swipe, and a space bar you can hold to move the cursor.
+- **Forgives sloppy thumbs.** Auto-correct looks at where you tapped and the word before, fixes missed spaces, and shows what it's about to change. It stops correcting words you keep.
+- **Keeps trying the mic.** If it doesn't start, such as while AirPods are connecting, MarkoVox tries again.
 - **Undoes in one tap.** The last dictation comes back out.
 - **Keeps your history.** Your last 100 dictations are in the app.
 
@@ -67,10 +70,13 @@ You need an iPhone on iOS 16 or later and an app that signs and installs IPA fil
 
 1. Download **[MarkoVox.ipa](https://github.com/mdnmrkvc/MarkoVox/raw/main/download/MarkoVox.ipa)** (version 1.0.5, build 41).
 2. Sign and install it with your signing app. Keep the keyboard extension if it asks.
-3. Open MarkoVox, add your [Groq key](#get-a-free-groq-key), and allow the microphone.
-4. Go to iPhone **Settings > General > Keyboard > Keyboards > Add New Keyboard** and choose **MarkoVox**.
-5. Tap **MarkoVox** in that list and turn on **Allow Full Access**. The keyboard needs it to reach Groq.
-6. In any app, hold the globe key and pick MarkoVox.
+3. Open MarkoVox. A four-step setup walks you through it:
+   1. Create a [Groq key](#get-a-free-groq-key) and copy it.
+   2. Come back and paste it.
+   3. Add MarkoVox to your keyboards (**Settings > General > Keyboard > Keyboards > Add New Keyboard**).
+   4. Turn on **Allow Full Access**. The keyboard needs it to reach Groq.
+4. Try dictating right there. Allow the microphone when asked.
+5. In any app, hold the globe key and pick MarkoVox.
 
 **If the keyboard asks for your key:** some signing apps stop the app and keyboard from sharing it. In MarkoVox, open **Settings > Groq key**, tap **Copy key for keyboard**, then tap **Paste** on the keyboard.
 
