@@ -13,7 +13,7 @@
       "iconURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/app/LocalWhisper/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "version": "1.0.5",
       "versionDate": "2026-12-26",
-      "versionDescription": "A screen for trying the keyboard after you add it, which stays until you tap Done.",
+      "versionDescription": "What's new since 1.0.0\n\nLooks\n• New comet trail when you swipe\n• Buttons above the keys are centred\n• White dot removed from the style button\n• The word auto-correct is about to use is highlighted\n\nTyping\n• Smarter auto-correct that considers where you tapped and the word before\n• Fixes missed spaces\n• Fewer letters lost when your thumb skids\n• Stops correcting words you keep\n• Smoother space-bar cursor\n\nKeyboard size\n• Asks iOS to keep the usual size in every app\n• Keys shrink rather than get cut off when an app gives less room\n\nSetup\n• New Try your keyboard screen, also in Settings",
       "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
       "size": 1484625,
       "versions": [
@@ -21,7 +21,7 @@
           "version": "1.0.5",
           "buildVersion": "35",
           "date": "2026-12-26",
-          "localizedDescription": "A screen for trying the keyboard after you add it, which stays until you tap Done.",
+          "localizedDescription": "What's new since 1.0.0\n\nLooks\n• New comet trail when you swipe\n• Buttons above the keys are centred\n• White dot removed from the style button\n• The word auto-correct is about to use is highlighted\n\nTyping\n• Smarter auto-correct that considers where you tapped and the word before\n• Fixes missed spaces\n• Fewer letters lost when your thumb skids\n• Stops correcting words you keep\n• Smoother space-bar cursor\n\nKeyboard size\n• Asks iOS to keep the usual size in every app\n• Keys shrink rather than get cut off when an app gives less room\n\nSetup\n• New Try your keyboard screen, also in Settings",
           "downloadURL": "https://raw.githubusercontent.com/mdnmrkvc/MarkoVox/main/download/MarkoVox.ipa",
           "size": 1484625,
           "minOSVersion": "16.0"
