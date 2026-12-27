@@ -58,10 +58,10 @@ struct KeyboardRootView: View {
     var body: some View {
         // Laid out from the room iOS actually gives, which some apps make shorter or taller.
         GeometryReader { space in
-            // Extra height stays empty above the bar, so the bar always sits on the keys. The near-zero
-            // height iOS can report for a moment while opening is ignored.
+            // Keys keep their size at the bottom and the bar is centred in whatever is above them. The
+            // near-zero height iOS can report for a moment while opening is ignored.
             let given = space.size.height
-            let height = given < Self.minHeight ? Self.height : min(given, Self.height)
+            let height = given < Self.minHeight ? Self.height : given
             let keys = max(0, min(Self.keysHeight, height - Self.barHeight))
             panel(keysHeight: keys, barSpace: height - keys)
                 .frame(height: height)
@@ -77,7 +77,7 @@ struct KeyboardRootView: View {
     }
 
     private func panel(keysHeight: CGFloat, barSpace: CGFloat) -> some View {
-        // Always the same size, just above the keys. iOS sometimes adds 17 points over the keyboard, depending on
+        // Always the same size, centred above the keys. iOS sometimes adds 17 points over the keyboard, depending on
         // which keyboard was open before. We can neither see nor draw there, so the bar does not chase it.
         let bar = Self.barSize
         return ZStack(alignment: .topTrailing) {
