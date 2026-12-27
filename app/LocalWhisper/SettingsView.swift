@@ -12,6 +12,8 @@ struct SettingsView: View {
     @State private var keyStatus = ""
     @State private var micAllowed = false
     @State private var keyboardAdded = false
+    @State private var testText = ""
+    @FocusState private var testing: Bool
 
     var body: some View {
         NavigationStack(path: $router.settingsPath) {
@@ -22,12 +24,14 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 0) {
                             tabs.padding(.top, 14)
                             rows.padding(.top, 26)
+                            if tab == .typing { testKeyboard.padding(.top, 32) }
                             Spacer(minLength: 48)
                             credit
                         }
                         .toggleStyle(MonoToggleStyle())
                         .frame(minHeight: geo.size.height)
                     }
+                    .scrollDismissesKeyboard(.interactively)
                 }
             }
             .padding(.horizontal, 24)
@@ -102,6 +106,35 @@ struct SettingsView: View {
             }
         }
         .transaction { $0.animation = nil }
+    }
+
+    /// Somewhere to try the keyboard and these switches without leaving the app.
+    private var testKeyboard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Test keyboard").font(.body.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Spacer()
+                if !testText.isEmpty {
+                    Button { testText = "" } label: { Text("Clear").frame(minWidth: 44, minHeight: 32, alignment: .trailing) }
+                        .buttonStyle(RowStyle())
+                }
+                if testing {
+                    Button { testing = false } label: { Text("Hide").frame(minWidth: 44, minHeight: 32, alignment: .trailing) }
+                        .buttonStyle(RowStyle())
+                }
+            }
+            .frame(minHeight: 32)
+            TextField("Type here", text: $testText, axis: .vertical)
+                .focused($testing)
+                .lineLimit(4...8)
+                .padding(14)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Mono.line, lineWidth: 1))
+                .contentShape(Rectangle())
+                .onTapGesture { testing = true }
+            Text("Hold the globe key to switch to MarkoVox.")
+                .font(.footnote)
+                .foregroundStyle(Mono.quiet)
+        }
     }
 
     private var credit: some View {
