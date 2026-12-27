@@ -58,17 +58,30 @@ final class KeyCap: UIView {
 
     /// Frosted look: translucent fill with a light edge.
     func paint(pressed: Bool, highlighted: Bool) {
-        let dark = traitCollection.userInterfaceStyle == .dark
+        // A colour that follows light and dark by itself. The key's traits can still be
+        // the old ones when this runs, which left unpressed keys wearing the dark fill.
         if highlighted {
             backgroundColor = pressed ? .secondaryLabel : .label
-        } else if pressed {
-            backgroundColor = UIColor(white: dark ? 1 : 0, alpha: dark ? 0.34 : 0.14)
         } else {
-            backgroundColor = UIColor(white: 1, alpha: dark ? 0.13 : 0.82)
+            backgroundColor = UIColor { traits in
+                let dark = traits.userInterfaceStyle == .dark
+                if pressed { return UIColor(white: dark ? 1 : 0, alpha: dark ? 0.34 : 0.14) }
+                return UIColor(white: 1, alpha: dark ? 0.13 : 0.82)
+            }
         }
         label.textColor = highlighted ? .systemBackground : .label
         icon.tintColor = highlighted ? .systemBackground : .label
-        layer.borderColor = UIColor(white: 1, alpha: dark ? 0.10 : 0.6).cgColor
+        paintEdge()
+    }
+
+    /// Layer colours don't follow light and dark, so this is redone when the key's own traits change.
+    private func paintEdge() {
+        layer.borderColor = UIColor(white: 1, alpha: traitCollection.userInterfaceStyle == .dark ? 0.10 : 0.6).cgColor
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        paintEdge()
     }
 }
 
